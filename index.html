@@ -121,6 +121,14 @@ tfoot td{background:#f3f6fa;font-weight:700;position:sticky;bottom:0}
 textarea#pasteBox{width:100%;min-height:180px;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace}
 tr.sel td{background:#eef4fb}
 .btn:disabled{opacity:.5;cursor:default}
+.carIn.ok{border-color:#9cc7a9!important;background:#f3faf5!important}
+#acBox{position:absolute;z-index:70;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(15,25,40,.18);min-width:300px;max-height:300px;overflow:auto;display:none}
+.ac-it{padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px}
+.ac-it>span{color:var(--mute);font-size:12px;white-space:nowrap}
+.ac-it.on,.ac-it:hover{background:var(--brand-soft)}
+.ac-empty{padding:9px 10px;color:var(--mute);font-size:13px}
+.ac-add{padding:8px 10px;border-top:1px solid var(--line2);color:var(--brand);cursor:pointer;font-size:13px;font-weight:600}
+.ac-add:hover{background:#f6f9fc}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1b1f27;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
 .toast.on{opacity:1}
 .mt{margin-top:14px}
@@ -141,6 +149,7 @@ tr.sel td{background:#eef4fb}
     <a data-p="dash">대시보드</a>
     <a data-p="trips">운행일보</a>
     <a data-p="rates">단가표</a>
+    <a data-p="vehicles">차량 관리</a>
     <a data-p="cars">차량 정산</a>
     <div class="sec">회계</div>
     <a data-p="clients">거래처 매출/미수</a>
@@ -174,7 +183,21 @@ const MONTH = '2026-12';
 let rates = LS.get('rates', null) || SEED.rates.map(r=>({...r, end:'', history:[{date:r.start, sell:r.sell, buy:r.buy, fee:r.fee, reason:'기존 엑셀 단가표에서 가져옴', by:'시스템'}]}));
 let baseTrips = SEED.trips.map((t,i)=>({id:'x'+t[0], row:t[0], date:t[1], car:t[2], client:t[3], load:t[4], unload:t[5], item:t[6], cap:+t[7], cnt:+t[8], sell:+t[9], buy:+t[10], fee:+t[11], note:t[12], note2:t[13], corp:'덕포', src:'엑셀'}));
 let addedTrips = LS.get('added', []);
-let carTypes = LS.get('cars', {}); // 차번 -> '지입'|'용차'
+let carTypes = LS.get('cars', {}); // (구버전 호환) 차번 -> 구분
+const SEED_MEMO={'7762':'중장거리','7741':'중장거리','7646':'중장거리','6040':'중장거리','7440':'중장거리','3990':'포항고철','9382':'단가표 협력업체 구역에 표시','5565':'단가표 협력업체 구역에 표시','9393':'단가표 협력업체 구역에 표시','7057':'단가표 협력업체 구역에 표시'};
+let vehicles = LS.get('vehicles', null) || [...new Set(baseTrips.map(t=>t.car))].sort().map(n=>({id:n, region:'', front:'', kana:'', num:n, vendor:'덕포', type:carTypes[n]||'지입', owner:'', cap:'', memo:SEED_MEMO[n]||'', active:true}));
+const saveVeh=()=>LS.set('vehicles',vehicles);
+const veh=id=>vehicles.find(v=>v.id===id);
+const hasFull=v=>!!(v.region||v.front||v.kana);
+const plateOf=v=>`${v.region||''}${v.front||''}${v.kana||''}${v.num}`;
+function carLabel(id){ const v=veh(id); return v?plateOf(v):String(id??'') }
+function carCell(id){ const v=veh(id); if(!v) return `${esc(id)} <span class="tag t-bad">미등록</span>`; return esc(plateOf(v))+(hasFull(v)?'':' <span class="tag t-mute" title="풀번호 미입력">뒷번호만</span>') }
+const nospace=q=>String(q??'').replace(/\s/g,'');
+function findVeh(q){ q=nospace(q); if(!q) return []; const act=vehicles.filter(v=>v.active!==false); const ex=act.filter(v=>plateOf(v)===q); return ex.length?ex:act.filter(v=>v.num===q) }
+function searchVeh(q){ q=nospace(q); const act=vehicles.filter(v=>v.active!==false); return (q?act.filter(v=>plateOf(v).includes(q)||(v.owner||'').includes(q)||(v.vendor||'').includes(q)):act).slice(0,40) }
+function resolveCar(token){ const m=findVeh(token); return m.length===1?{car:m[0].id,carText:''}:{car:'',carText:String(token??'').trim()} }
+function ensureVeh(num){ num=String(num??'').trim(); if(!num) return ''; const m=findVeh(num); if(m.length) return m[0].id;
+  const v={id:veh(num)?'v'+Date.now()+Math.random().toString(36).slice(2,5):num, region:'',front:'',kana:'',num, vendor:'덕포', type:'지입', owner:'', cap:'', memo:'엑셀 불러오기로 자동 등록', active:true}; vehicles.push(v); saveVeh(); return v.id }
 let corp = '전체';
 const HQ=['덕포','경일산업'];
 let vendors = LS.get('vendors', []);   // 타사 매입처
@@ -189,7 +212,7 @@ function corpOptions(cur){
 }
 function addVendor(name){ name=(name||'').trim(); if(!name) return null; if(isHQ(name)||name==='개인'){toast('본사/개인은 이미 있습니다');return name}
   if(!vendors.includes(name)){ vendors.push(name); LS.set('vendors',vendors) } return name }
-function lastCorpOf(car){ let b=null; for(const t of [...baseTrips,...addedTrips]) if(t.car===car&&(!b||t.date>=b.date)) b=t; return b?b.corp:null }
+function lastCorpOf(car){ const v=veh(car); return v?v.vendor:null }
 const user = () => $('#userSel').value.split(' ')[0];
 
 // 예시 데이터 (실제 자료 받기 전 화면 확인용)
@@ -219,7 +242,7 @@ function calc(t){
   const qty = t.cap*t.cnt;
   const supply = qty*t.sell;
   const amt = qty*t.buy;
-  const type = t.corp==='개인' ? '개인' : !isHQ(t.corp) ? '타사' : (carTypes[t.car]||'지입');
+  const type = t.corp==='개인' ? '개인' : !isHQ(t.corp) ? '타사' : (veh(t.car)?.type||carTypes[t.car]||'지입');
   const feeRate = type==='용차'?0:t.fee; // 개인 차량은 입력한 수수료율(기본 0%) 사용
   const feeAmt = amt*feeRate/100;
   return {qty, supply, amt, feeRate, feeAmt, pay:amt-feeAmt, margin:supply-(amt-feeAmt), basis:t.cap===1?'탕':'톤', type};
@@ -317,7 +340,7 @@ let bulkDate = '2026-12-17';
 let selected = new Set();
 let lastBatch = LS.get('lastBatch', []);
 const saveDraft = () => LS.set('draft', draft);
-const blankRow = (base={}) => ({date:bulkDate, corp:'덕포', car:'', client:'', load:'', unload:'', item:'', cap:'', cnt:1, sell:'', buy:'', fee:'', ...base});
+const blankRow = (base={}) => ({date:bulkDate, corp:'덕포', car:'', carText:'', client:'', load:'', unload:'', item:'', cap:'', cnt:1, sell:'', buy:'', fee:'', ...base});
 const routeOf = t => ({client:t.client, load:t.load, unload:t.unload, item:t.item});
 function rowRate(r){ return (r.client&&r.load&&r.unload&&r.item) ? findRate({...r}) : null }
 function lastTrip(r){ if(!(r.client&&r.load&&r.unload&&r.item)) return null; let best=null; for(const t of [...baseTrips,...addedTrips]) if(t.client===r.client&&t.load===r.load&&t.unload===r.unload&&t.item===r.item&&(!best||t.date>=best.date)) best=t; return best }
@@ -325,8 +348,9 @@ function fillRate(r, keepCap){ const x=rowRate(r); if(x){ if(!keepCap||!(+r.cap)
   const t=lastTrip(r); if(t){ if(!(+r.cap)) r.cap=t.cap; r.sell=t.sell; r.buy=t.buy; r.fee=t.fee } else if(r.fee==='') r.fee=7; if(!isHQ(r.corp)) r.fee=0; return null }
 function isDup(r){ return [...baseTrips,...addedTrips].some(t=>t.date===r.date&&t.car===String(r.car).trim()&&t.client===r.client&&t.load===r.load&&t.unload===r.unload&&t.item===r.item&&t.cap===+r.cap&&t.cnt===+r.cnt) }
 function rowStatus(r){
-  const need=[]; if(!String(r.car).trim())need.push('차번'); if(!r.client||!r.load||!r.unload||!r.item)need.push('노선'); if(!(+r.cap))need.push('적재'); if(!(+r.cnt))need.push('대수');
+  const need=[]; if(!r.car)need.push(r.carText?'차량 선택':'차량'); if(!r.client||!r.load||!r.unload||!r.item)need.push('노선'); if(!(+r.cap))need.push('적재'); if(!(+r.cnt))need.push('대수');
   if(need.length) return ['mute', need.join(', ')+' 입력'];
+  if(!veh(r.car)) return ['mute','미등록 차량 (차량 관리에서 등록)'];
   const x=rowRate(r);
   if(!x && !(+r.sell)) return ['mute','단가 입력 (단가표 없음)'];
   if(isDup(r)) return ['bad','같은 운행 이미 있음'];
@@ -356,13 +380,14 @@ function parsePaste(text){
     let r;
     if(/^(덕포|경일산업|경일|개인)$/.test(c[0]) || vendors.includes(c[0]) || (c.length>=9 && normDate(c[2]) && !normDate(c[0]))){ // 기존 엑셀 일보 열 순서 (매입처부터)
       const v=c[0]==='경일'?'경일산업':c[0]; if(!isHQ(v)&&v!=='개인') addVendor(v);
-      r=blankRow({corp:v, client:c[1], date:normDate(c[2])||bulkDate, car:c[3], load:c[4], unload:c[5], item:c[6], cap:nval(c[7]), cnt:nval(c[8])||1, sell:nval(c[10]), buy:nval(c[12])});
+      r=blankRow({_ex:1, corp:v, client:c[1], date:normDate(c[2])||bulkDate, car:c[3], load:c[4], unload:c[5], item:c[6], cap:nval(c[7]), cnt:nval(c[8])||1, sell:nval(c[10]), buy:nval(c[12])});
     } else if(normDate(c[0]) && c.length>=7 && !/^\d{4}$/.test(c[0])){ // 일자 차번 거래처 상차지 하차지 품명 적재 대수
       r=blankRow({date:normDate(c[0]), car:c[1], client:c[2], load:c[3], unload:c[4], item:c[5], cap:nval(c[6]), cnt:nval(c[7])||1});
     } else { // 차번 거래처 상차지 하차지 품명 적재 대수
       r=blankRow({car:c[0], client:c[1], load:c[2], unload:c[3], item:c[4], cap:nval(c[5]), cnt:nval(c[6])||1});
     }
     if(r.sell===''||r.sell===undefined){ fillRate(r,true) } else { const x=rowRate(r); r.fee=isHQ(r.corp)?(x?x.fee:7):0; if(r.buy==='') r.buy=r.sell }
+    const explicit=!!r._ex; Object.assign(r, resolveCar(r.car)); const v=veh(r.car); if(v&&!explicit){ r.corp=v.vendor; if(!isHQ(r.corp)) r.fee=0 }
     out.push(r);
   });
   return out;
@@ -372,7 +397,7 @@ pages.trips = rows => {
   const cars=[...new Set(rows.map(r=>r.car))].sort(), clients=[...new Set(rows.map(r=>r.client))].sort();
   let list = rows.filter(r=>(!tf.car||r.car===tf.car)&&(!tf.client||r.client===tf.client)
      &&(!tf.flag||(tf.flag==='issue'?r.flags.some(f=>f[0]!=='info'):r.src==='직접입력'))
-     &&(!tf.q||[r.load,r.unload,r.item,r.client,r.car,r.date].join(' ').includes(tf.q)));
+     &&(!tf.q||[r.load,r.unload,r.item,r.client,carLabel(r.car),r.date].join(' ').includes(tf.q)));
   list.sort((a,b)=>b.date.localeCompare(a.date)||a.car.localeCompare(b.car));
   const shown = list.slice(0,400);
   const dates=[...groupBy([...baseTrips,...addedTrips],'date').entries()].sort((a,b)=>b[0].localeCompare(a[0]));
@@ -387,7 +412,7 @@ pages.trips = rows => {
         <label>기준 일자 <input type="date" id="bulkDate" value="${bulkDate}"></label>
         <button class="btn sm" onclick="applyDateAll()">모든 행에 적용</button>
         <span class="sep"></span>
-        <input id="multiCars" placeholder="차번 여러 개: 7440 8657 5190" style="width:210px">
+        <input id="multiCars" placeholder="차량 여러 대: 7440 8657 5190" style="width:210px">
         <button class="btn sm" onclick="expandCars()">마지막 행 노선으로 늘리기</button>
         <span class="sep"></span>
         <button class="btn sm" onclick="addRow()">+ 행 추가 (위 행 복사)</button>
@@ -396,7 +421,6 @@ pages.trips = rows => {
       </div>
       <div class="chips"><span class="muted">최근 자주 쓴 노선</span>${recentRoutes().map(([k,n])=>{const [c,l,u,i]=k.split('|');return `<button onclick="useRoute('${esc(k)}')" title="최근 7일 ${n}건">${esc(c)} <b>${esc(l)}→${esc(u)}</b> ${esc(i)}</button>`}).join('')}</div>
       <div class="gridbox" id="gridBox">${gridHtml()}</div>
-      <datalist id="dlCar">${[...new Set([...baseTrips,...addedTrips].map(t=>t.car))].sort().map(c=>`<option value="${c}">`).join('')}</datalist>
       <datalist id="dlClient">${[...new Set([...rates.map(r=>r.client),...baseTrips.map(t=>t.client)])].sort().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
       <datalist id="dlLoad"></datalist><datalist id="dlUnload"></datalist><datalist id="dlItem"></datalist>
       <div class="gridfoot"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" onclick="addRow()">+ 행 추가</button><div id="gridSum"></div></div>
@@ -410,7 +434,7 @@ pages.trips = rows => {
     :`
       <div class="form" style="grid-template-columns:repeat(4,minmax(0,1fr))">
         <div><label>복사할 날짜</label><select id="cpDate">${dates.map(([d,v])=>`<option value="${d}">${d} (${v.length}건)</option>`).join('')}</select></div>
-        <div><label>차량</label><select id="cpCar"><option value="">전체 차량</option>${cars.map(c=>`<option>${c}</option>`).join('')}</select></div>
+        <div><label>차량</label><select id="cpCar"><option value="">전체 차량</option>${cars.map(c=>`<option value="${esc(c)}">${esc(carLabel(c))}</option>`).join('')}</select></div>
         <div><label>거래처</label><select id="cpClient"><option value="">전체 거래처</option>${clients.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
         <div><label>새 일자</label><input type="date" id="cpTo" value="${bulkDate}"></div>
       </div>
@@ -420,7 +444,7 @@ pages.trips = rows => {
   </div>
   <div class="filters mt">
     <input placeholder="상차지, 하차지, 품명 검색" value="${esc(tf.q)}" oninput="tf.q=this.value;rerenderSoon()">
-    <select onchange="tf.car=this.value;render()"><option value="">전체 차량</option>${cars.map(c=>`<option ${tf.car===c?'selected':''}>${c}</option>`).join('')}</select>
+    <select onchange="tf.car=this.value;render()"><option value="">전체 차량</option>${cars.map(c=>`<option value="${esc(c)}" ${tf.car===c?'selected':''}>${esc(carLabel(c))}</option>`).join('')}</select>
     <select onchange="tf.client=this.value;render()"><option value="">전체 거래처</option>${clients.map(c=>`<option ${tf.client===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
     <select onchange="tf.flag=this.value;render()"><option value="">전체</option><option value="issue" ${tf.flag==='issue'?'selected':''}>확인 필요만</option><option value="new" ${tf.flag==='new'?'selected':''}>직접 입력분만</option></select>
     <span class="muted">${list.length}건${list.length>400?' (앞 400건 표시)':''}</span>
@@ -428,8 +452,8 @@ pages.trips = rows => {
     <button class="btn sm ${selected.size?'pri':''}" onclick="copySelected()" ${selected.size?'':'disabled'}>선택 ${selected.size}건 입력표로 복사</button>
     ${lastBatch.length?`<button class="btn sm" onclick="undoBatch()">방금 추가한 ${lastBatch.length}건 취소</button>`:''}
   </div>
-  <div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" onchange="toggleAll(this.checked)" ${shown.length&&shown.every(r=>selected.has(r.id))?'checked':''}></th><th>일자</th><th>매입처</th><th>차번</th><th>구분</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">적재</th><th class="n">대수</th><th class="n">수량</th><th>기준</th><th class="n">매출단가</th><th class="n">공급가액</th><th class="n">운반단가</th><th class="n">운반비</th><th>확인</th><th class="n">수수료</th><th class="n">관리비</th><th class="n">차주지급</th><th></th></tr></thead>
-  <tbody>${shown.map(r=>`<tr class="${selected.has(r.id)?'sel':''}"><td><input type="checkbox" ${selected.has(r.id)?'checked':''} onchange="toggleSel('${r.id}',this.checked)"></td><td>${r.date.slice(5)}</td><td>${r.corp}</td><td>${r.car}</td><td><span class="tag ${r.type==='용차'||r.type==='타사'?'t-warn':r.type==='개인'?'t-info':'t-mute'}">${r.type}</span></td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td>
+  <div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" onchange="toggleAll(this.checked)" ${shown.length&&shown.every(r=>selected.has(r.id))?'checked':''}></th><th>일자</th><th>매입처</th><th>차량</th><th>구분</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">적재</th><th class="n">대수</th><th class="n">수량</th><th>기준</th><th class="n">매출단가</th><th class="n">공급가액</th><th class="n">운반단가</th><th class="n">운반비</th><th>확인</th><th class="n">수수료</th><th class="n">관리비</th><th class="n">차주지급</th><th></th></tr></thead>
+  <tbody>${shown.map(r=>`<tr class="${selected.has(r.id)?'sel':''}"><td><input type="checkbox" ${selected.has(r.id)?'checked':''} onchange="toggleSel('${r.id}',this.checked)"></td><td>${r.date.slice(5)}</td><td>${esc(r.corp)}</td><td>${carCell(r.car)}</td><td><span class="tag ${r.type==='용차'||r.type==='타사'?'t-warn':r.type==='개인'?'t-info':'t-mute'}">${r.type}</span></td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td>
    <td class="n">${num(r.cap)}</td><td class="n">${r.cnt}</td><td class="n">${num(r.qty)}</td><td>${r.basis}</td><td class="n">${won(r.sell)}</td><td class="n">${won(r.supply)}</td><td class="n">${won(r.buy)}</td><td class="n">${won(r.amt)}</td><td>${tagHtml(r.flags)}</td>
    <td class="n">${r.feeRate}%</td><td class="n">${won(r.feeAmt)}</td><td class="n">${won(r.pay)}</td><td><button class="btn sm" onclick="copyOne('${r.id}')" title="이 운행을 입력표로 복사">복사</button> ${r.src==='직접입력'?`<button class="btn sm" onclick="delTrip('${r.id}')">삭제</button>`:`<span class="muted" title="원본 엑셀 행">#${r.row}</span>`}</td></tr>`).join('')}</tbody>
   <tfoot><tr><td colspan="11">합계 ${list.length}건</td><td class="n">${num(sum(list,'qty'))}</td><td></td><td></td><td class="n">${won(sum(list,'supply'))}</td><td></td><td class="n">${won(sum(list,'amt'))}</td><td class="n">${won(sum(list,'feeAmt'))}</td><td class="n">${won(sum(list,'pay'))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
@@ -437,7 +461,7 @@ pages.trips = rows => {
 let _rt; function rerenderSoon(){ clearTimeout(_rt); _rt=setTimeout(()=>{ const a=document.activeElement; const pos=a&&a.selectionStart; render(); const i=document.querySelector('.filters input'); if(i){i.focus(); try{i.setSelectionRange(pos,pos)}catch(e){}} },250) }
 
 // ----- 입력표 -----
-const GCOLS=[['date','일자',128,'date'],['corp','매입처',96,'sel'],['car','차번',66,'text','dlCar'],['client','거래처',128,'text','dlClient'],['load','상차지',92,'text','dlLoad'],['unload','하차지',112,'text','dlUnload'],['item','품명',92,'text','dlItem'],
+const GCOLS=[['date','일자',128,'date'],['corp','매입처',96,'sel'],['car','차량',128,'car'],['client','거래처',128,'text','dlClient'],['load','상차지',92,'text','dlLoad'],['unload','하차지',112,'text','dlUnload'],['item','품명',92,'text','dlItem'],
   ['cap','적재',64,'number'],['cnt','대수',46,'number'],['sell','매출단가',76,'number'],['buy','운반단가',76,'number']];
 const FEECOL=['fee','수수료%',54,'number'];
 function gridHtml(){
@@ -448,6 +472,7 @@ function rowHtml(r,i){
   const st=rowStatus(r), q=(+r.cap||0)*(+r.cnt||0);
   return `<tr data-i="${i}"><td class="muted">${i+1}</td>${GCOLS.map(([k,,w,t,dl])=> t==='sel'
     ? `<td><select class="gi" data-i="${i}" data-k="${k}" style="width:${w}px">${corpOptions(r.corp)}</select></td>`
+    : t==='car' ? `<td><input class="gi carIn ${r.car&&veh(r.car)?'ok':''}" data-i="${i}" data-k="car" value="${esc(r.car?carLabel(r.car):(r.carText||''))}" placeholder="번호 입력" style="width:${w}px" autocomplete="off"></td>`
     : `<td><input class="gi" data-i="${i}" data-k="${k}" type="${t}" ${dl?`list="${dl}"`:''} ${t==='number'?'step="any"':''} value="${esc(r[k])}" style="width:${w}px" autocomplete="off"></td>`).join('')}
     <td class="n" data-v="sup">${won(q*(+r.sell||0))}</td><td class="n" data-v="amt">${won(q*(+r.buy||0))}</td><td><input class="gi" data-i="${i}" data-k="fee" type="number" step="any" value="${esc(r.fee)}" style="width:${FEECOL[2]}px" autocomplete="off"></td><td class="n" data-v="feeAmt">${won(q*(+r.buy||0)*(+r.fee||0)/100)}</td><td data-v="st"><span class="tag t-${st[0]}">${st[1]}</span></td>
     <td><button class="btn sm" data-act="dup" data-i="${i}" title="이 행 복사">복사</button> <button class="btn sm" data-act="del" data-i="${i}" title="행 삭제">×</button></td></tr>`;
@@ -468,7 +493,7 @@ function gridSum(){
 function redrawGrid(focus){ const b=$('#gridBox'); if(!b){ render(); return } b.innerHTML=gridHtml(); gridSum(); saveDraft();
   const t=document.querySelector('.tabs button'); if(t) t.textContent='입력표'+(draft.length?' ('+draft.length+')':'');
   if(focus){ const el=document.querySelector(`#gridBox [data-i="${focus[0]}"][data-k="${focus[1]}"]`); if(el){el.focus(); el.select&&el.select()} } }
-function addRow(from){ const src=from!==undefined?draft[from]:draft[draft.length-1]; const r=src?{...src, car:''}:blankRow(); draft.splice(from!==undefined?from+1:draft.length,0,r);
+function addRow(from){ const src=from!==undefined?draft[from]:draft[draft.length-1]; const r=src?{...src, car:'', carText:''}:blankRow(); draft.splice(from!==undefined?from+1:draft.length,0,r);
   const i=from!==undefined?from+1:draft.length-1; if(entryTab!=='grid'){entryTab='grid';render()} redrawGrid([i, src&&src.client?'car':'car']) }
 function useRoute(k){
   const [client,load,unload,item]=k.split('|'); const last=draft[draft.length-1];
@@ -479,8 +504,9 @@ function expandCars(){
   const cars=$('#multiCars').value.split(/[\s,]+/).filter(Boolean); if(!cars.length){toast('차번을 띄어쓰기로 입력하세요');return}
   if(!draft.length){toast('먼저 노선이 들어간 행을 하나 만드세요');return}
   const base=draft[draft.length-1]; let start=0;
-  if(!String(base.car).trim()){ base.car=cars[0]; start=1 }
-  cars.slice(start).forEach(c=>draft.push({...base, car:c}));
+  if(!base.car){ Object.assign(base, resolveCar(cars[0])); start=1 }
+  cars.slice(start).forEach(c=>draft.push({...base, ...resolveCar(c)}));
+  const amb=draft.filter(r=>!r.car&&r.carText).length; if(amb){ setTimeout(()=>toast(`차량을 하나로 못 정한 행 ${amb}개: 차량 칸에서 골라 주세요`),2300) }
   $('#multiCars').value=''; redrawGrid(); toast(`${cars.length}대로 늘렸습니다. 적재만 확인하세요`);
 }
 function applyDateAll(){ bulkDate=$('#bulkDate').value||bulkDate; draft.forEach(r=>{r.date=bulkDate; fillRate(r,true)}); redrawGrid(); toast('모든 행 일자를 '+bulkDate+'로 바꿨습니다') }
@@ -520,32 +546,128 @@ function vendorModal(){
 }
 function delTrip(id){ addedTrips=addedTrips.filter(t=>t.id!==id); LS.set('added',addedTrips); render() }
 
+// ----- 차량 자동완성 -----
+let ac={el:null,i:-1,items:[],hi:0,typed:false};
+const acOpen=()=>{ const b=$('#acBox'); return b&&b.style.display==='block' };
+function showAC(el){
+  let box=$('#acBox'); if(!box){ box=document.createElement('div'); box.id='acBox'; document.body.appendChild(box);
+    box.addEventListener('mousedown',e=>{ e.preventDefault(); const it=e.target.closest('[data-k]'); const i=ac.i;
+      if(it){ pickVeh(i, ac.items[+it.dataset.k].id); focusNext(i,'car') }
+      else if(e.target.closest('[data-add]')){ const q=nospace(ac.el&&ac.el.value); hideAC(); vehModal(null,{num:/^\d{4}$/.test(q)?q:q.slice(-4).replace(/\D/g,'')}, id=>{ pickVeh(i,id); focusNext(i,'car') }) } }); }
+  const i=+el.dataset.i, q=el.value; const items=searchVeh(draft[i]&&draft[i].car?'':q);
+  ac={el,i,items,hi:0,typed:!!nospace(q)&&!(draft[i]&&draft[i].car)};
+  const r=el.getBoundingClientRect(); box.style.left=(r.left+window.scrollX)+'px'; box.style.top=(r.bottom+window.scrollY+2)+'px'; box.style.display='block';
+  acPaint();
+}
+function acPaint(){
+  const box=$('#acBox'); if(!box) return; const q=nospace(ac.el&&ac.el.value);
+  const same=n=>vehicles.filter(v=>v.num===n&&v.active!==false).length;
+  box.innerHTML=(ac.items.length? ac.items.map((v,k)=>`<div class="ac-it ${k===ac.hi&&ac.typed?'on':''}" data-k="${k}"><div><b>${esc(plateOf(v))}</b>${hasFull(v)?'':' <span class="tag t-mute">뒷번호만</span>'}${same(v.num)>1?' <span class="tag t-bad">같은 뒷번호</span>':''}</div><span>${esc(v.vendor)} / ${esc(v.type)}${v.owner?' / '+esc(v.owner):''}</span></div>`).join('')
+    : `<div class="ac-empty">"${esc(q)}" 등록된 차량이 없습니다</div>`)+`<div class="ac-add" data-add="1">+ 새 차량 등록${q?' ('+esc(q)+')':''}</div>`;
+  const on=box.querySelector('.ac-it.on'); if(on) on.scrollIntoView({block:'nearest'});
+}
+function hideAC(){ const b=$('#acBox'); if(b) b.style.display='none'; ac.el=null }
+function focusNext(i,k){ hideAC(); const cells=[...document.querySelectorAll('#gridBox .gi')]; const el=document.querySelector(`#gridBox [data-i="${i}"][data-k="${k}"]`); const nx=cells[cells.indexOf(el)+1]; if(nx){ nx.focus(); try{nx.select&&nx.select()}catch(_){} } }
+function pickVeh(i,id,quiet){
+  const r=draft[i]; const v=veh(id); if(!r||!v) return; r.car=id; r.carText='';
+  if(v.vendor && v.vendor!==r.corp){ r.corp=v.vendor; if(isHQ(r.corp)) fillRate(r,true); else r.fee=0 }
+  if(!(+r.cap) && +v.cap) r.cap=v.cap;
+  saveDraft(); const tr=document.querySelector(`#gridBox tr[data-i="${i}"]`); if(tr){ tr.outerHTML=rowHtml(r,i) } gridSum();
+}
+
+// ----- 차량 관리 -----
+let vq='';
+const REGIONS=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+pages.vehicles = () => {
+  const cnt=id=>[...baseTrips,...addedTrips].filter(t=>t.car===id).length;
+  const same=n=>vehicles.filter(v=>v.num===n).length;
+  const list=vehicles.filter(v=>!vq||[plateOf(v),v.vendor,v.owner,v.memo,v.type].join(' ').includes(vq)).sort((a,b)=>a.num.localeCompare(b.num));
+  const noFull=vehicles.filter(v=>!hasFull(v)).length;
+  return header('차량 관리', `등록 차량 ${vehicles.length}대 (사용 ${vehicles.filter(v=>v.active!==false).length}대). 운행일보에는 여기 등록된 차량만 입력됩니다. 뒷번호 4자리가 같아도 풀번호로 구분합니다.`,
+    `<button class="btn" onclick="downloadCSV('차량목록.csv',['차량번호','지역','앞번호','한글','뒷번호','매입처','구분','차주','기본적재','메모','사용'],vehicles.map(v=>[plateOf(v),v.region,v.front,v.kana,v.num,v.vendor,v.type,v.owner,v.cap,v.memo,v.active===false?'중지':'사용']))">CSV 내보내기</button><button class="btn pri" onclick="vehModal()">+ 차량 등록</button>`)+
+  (noFull?`<div class="note">기존 엑셀 일보에는 뒷번호 4자리만 있어서 ${noFull}대는 풀번호가 비어 있습니다. [수정]을 눌러 지역, 앞번호, 한글을 채워 주세요. 입력하면 운행일보, 정산서에 풀번호로 나옵니다.</div>`:'')+
+  `<div class="filters mt"><input placeholder="번호, 매입처, 차주 검색" value="${esc(vq)}" oninput="vq=this.value;clearTimeout(window._vq);window._vq=setTimeout(()=>{render();const i=document.querySelector('.filters input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)"><span class="muted">${list.length}대</span></div>
+  <div class="tbl-wrap"><table><thead><tr><th>차량번호</th><th>뒷번호</th><th>매입처</th><th>구분</th><th>차주</th><th class="n">기본 적재</th><th class="n">운행</th><th>메모</th><th>상태</th><th></th></tr></thead><tbody>
+  ${list.map(v=>`<tr style="${v.active===false?'color:#9aa3ae':''}"><td><b>${esc(plateOf(v))}</b> ${hasFull(v)?'':'<span class="tag t-warn">풀번호 입력 필요</span>'}</td><td>${esc(v.num)} ${same(v.num)>1?`<span class="tag t-bad">같은 뒷번호 ${same(v.num)}대</span>`:''}</td>
+   <td>${esc(v.vendor)} <span class="tag t-mute">${corpKind(v.vendor)}</span></td><td>${esc(v.type)}</td><td>${esc(v.owner||'')}</td><td class="n">${v.cap||''}</td><td class="n">${cnt(v.id)}</td><td class="muted">${esc(v.memo||'')}</td>
+   <td>${v.active===false?'<span class="tag t-mute">사용 중지</span>':'<span class="tag t-ok">사용</span>'}</td><td><button class="btn sm" onclick="vehModal('${esc(v.id)}')">수정</button> <button class="btn sm" onclick="delVeh('${esc(v.id)}')">삭제</button></td></tr>`).join('')}
+  </tbody></table></div>`;
+};
+let vehCb=null, vehEditId=null;
+function vehModal(id, preset={}, cb){
+  vehCb=cb||null; vehEditId=id||null; const v=id?veh(id):{region:'',front:'',kana:'',num:'',vendor:'덕포',type:'지입',owner:'',cap:'',memo:'',active:true,...preset};
+  const f=(k,l,ph='',extra='')=>`<div><label>${l}</label><input id="vf_${k}" value="${esc(v[k]??'')}" placeholder="${ph}" ${extra} oninput="vehPreview()"></div>`;
+  openModal(`<h2>${id?'차량 수정':'차량 등록'}</h2><p class="muted">번호판 그대로 지역, 앞번호, 한글, 뒷번호 4자리를 나눠 입력합니다. 같은 뒷번호 차량이 있으면 풀번호로 구분해야 저장됩니다.</p>
+  <div class="form" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    ${f('region','지역','충남','list="dlRegion"')}${f('front','앞번호','80')}${f('kana','한글','바','list="dlKana"')}${f('num','뒷번호 4자리 *','7440','maxlength="4" inputmode="numeric"')}
+    <div style="grid-column:1/-1" class="calc"><div><span>차량번호 미리보기</span><b id="vfPrev"></b></div><div id="vfDup"></div></div>
+    <div><label>매입처</label><select id="vf_vendor" onchange="vehVendor()">${corpOptions(v.vendor).replace('<option value="__add">+ 타사 매입처 추가</option>','<option value="__add">+ 타사 매입처 추가</option>')}</select></div>
+    <div><label>구분</label><select id="vf_type">${['지입','용차','개인','타사'].map(t=>`<option ${v.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+    ${f('owner','차주 (선택)','홍길동')}${f('cap','기본 적재 톤 (선택)','28','type="number" step="any"')}
+    <div style="grid-column:1/-1"><label>메모</label><input id="vf_memo" value="${esc(v.memo||'')}"></div>
+    <div style="grid-column:1/-1"><label><input type="checkbox" id="vf_active" ${v.active!==false?'checked':''} style="width:auto"> 사용 중 (끄면 운행 입력 목록에 안 나옴)</label></div>
+  </div>
+  <datalist id="dlRegion">${REGIONS.map(x=>`<option value="${x}">`).join('')}</datalist><datalist id="dlKana">${['아','바','사','자','배'].map(x=>`<option value="${x}">`).join('')}</datalist>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="saveVehForm(${id?`'${esc(id)}'`:'null'})">저장</button></div>`);
+  vehPreview(); setTimeout(()=>{ const el=$(v.num?'#vf_region':'#vf_num'); el&&el.focus() },50);
+}
+function vehForm(){ const g=k=>($('#vf_'+k).value||'').trim(); return {region:g('region'),front:g('front'),kana:g('kana'),num:g('num'),vendor:g('vendor'),type:g('type'),owner:g('owner'),cap:g('cap'),memo:g('memo'),active:$('#vf_active').checked} }
+function vehPreview(){ const f=vehForm(); $('#vfPrev').textContent=plateOf(f)||'-'; const others=vehicles.filter(v=>v.num===f.num&&f.num&&v.id!==vehEditId); $('#vfDup').innerHTML=others.length?`<span>같은 뒷번호 등록 차량</span><b style="font-size:13px">${others.map(v=>esc(plateOf(v))).join(', ')}</b>`:'' }
+function vehVendor(){ const s=$('#vf_vendor'); if(s.value==='__add'){ const n=addVendor(prompt('추가할 타사 매입처 이름')); s.innerHTML=corpOptions(n||'덕포') } const c=s.value; $('#vf_type').value=c==='개인'?'개인':isHQ(c)?($('#vf_type').value==='타사'||$('#vf_type').value==='개인'?'지입':$('#vf_type').value):'타사' }
+function saveVehForm(id){
+  const f=vehForm();
+  if(!/^\d{4}$/.test(f.num)){ toast('뒷번호는 숫자 4자리로 입력하세요'); return }
+  const plate=plateOf(f); const sameNum=vehicles.filter(v=>v.id!==id && v.num===f.num);
+  if(sameNum.length && !hasFull(f)){ toast(`뒷번호 ${f.num} 차량이 이미 있습니다 (${sameNum.map(plateOf).join(', ')}). 지역, 앞번호, 한글까지 입력해 구분하세요`); return }
+  const clash=vehicles.find(v=>v.id!==id && plateOf(v)===plate);
+  if(clash){ toast(hasFull(f)?'같은 차량번호가 이미 등록되어 있습니다':'같은 뒷번호 차량이 있습니다. 지역, 앞번호, 한글까지 입력해 구분하세요'); return }
+  let vid=id;
+  if(id){ Object.assign(veh(id), f) } else { vid=vehicles.some(v=>v.id===f.num)?'v'+Date.now():f.num; vehicles.push({id:vid, ...f}) }
+  saveVeh(); closeModal(); toast(`${plate} ${id?'수정':'등록'}했습니다`); const cb=vehCb; vehCb=null; render(); if(cb) cb(vid);
+}
+function delVeh(id){
+  const n=[...baseTrips,...addedTrips].filter(t=>t.car===id).length; const v=veh(id);
+  if(n){ if(confirm(`${plateOf(v)} 차량은 운행 ${n}건에 쓰였습니다. 삭제하면 기록이 끊기므로 '사용 중지'로 바꿀까요?`)){ v.active=false; saveVeh(); render() } return }
+  if(confirm(`${plateOf(v)} 차량을 삭제할까요?`)){ vehicles=vehicles.filter(x=>x.id!==id); saveVeh(); render() }
+}
+
 pages.trips_after = () => {
   gridSum();
   const box=$('#gridBox'); const bd=$('#bulkDate'); if(bd) bd.onchange=()=>{bulkDate=bd.value};
   if(!box) return;
   const ROUTE=['client','load','unload','item'];
-  box.addEventListener('input',e=>{ const el=e.target; if(!el.classList.contains('gi')) return; const i=+el.dataset.i, k=el.dataset.k; draft[i][k]=el.value; saveDraft();
+  box.addEventListener('input',e=>{ const el=e.target; if(!el.classList.contains('gi')) return; const i=+el.dataset.i, k=el.dataset.k;
+    if(k==='car'){ draft[i].car=''; draft[i].carText=el.value; el.classList.remove('ok'); saveDraft(); showAC(el); refreshRow(i); return }
+    draft[i][k]=el.value; saveDraft();
     if(['cap','cnt','sell','buy','fee','car'].includes(k)) refreshRow(i) });
-  box.addEventListener('change',e=>{ const el=e.target; if(!el.classList.contains('gi')) return; const i=+el.dataset.i, k=el.dataset.k; draft[i][k]=el.value;
+  box.addEventListener('change',e=>{ const el=e.target; if(!el.classList.contains('gi')) return; const i=+el.dataset.i, k=el.dataset.k;
+    if(k==='car'){ const r=draft[i]; if(!r.car){ const m=findVeh(r.carText); if(m.length===1) pickVeh(i,m[0].id,true) } saveDraft(); refreshRow(i); return }
+    draft[i][k]=el.value;
     const r=draft[i];
     if(k==='corp' && r.corp==='__add'){ const n=addVendor(prompt('추가할 타사 매입처 이름')); r.corp=n||'덕포'; if(n) toast('타사 매입처 "'+n+'" 추가'); saveDraft(); redrawGrid([i,'car']); if(!n) return; }
-    if(k==='car'){ const cr=String(r.car).trim(); const want=carTypes[cr]==='개인'?'개인':lastCorpOf(cr); if(want && want!==r.corp && !isHQ(want)){ r.corp=want; r.fee=0; toast(cr+' 차량은 지난번 매입처 "'+want+'"(으)로 맞췄습니다') } }
     if(k==='corp'){ if(isHQ(r.corp)) fillRate(r,true); else r.fee=0 }
     if(ROUTE.includes(k)||k==='date') fillRate(r, k==='date'); saveDraft(); refreshRow(i) });
+  box.addEventListener('focusout',e=>{ if(e.target.classList&&e.target.classList.contains('carIn')) setTimeout(()=>{ if(document.activeElement!==ac.el) hideAC() },120) });
   box.addEventListener('focusin',e=>{ const el=e.target; if(!el.classList||!el.classList.contains('gi')) return; const r=draft[+el.dataset.i], k=el.dataset.k;
+    if(k==='car'){ showAC(el); return }
     const live=rates.filter(x=>!x.end); const trips=[...baseTrips,...addedTrips]; let vals=null;
     if(k==='load') vals=[...live.filter(x=>x.client===r.client).map(x=>x.load), ...trips.filter(t=>t.client===r.client).map(t=>t.load)];
     if(k==='unload') vals=[...live.filter(x=>x.client===r.client&&x.load===r.load).map(x=>x.unload), ...trips.filter(t=>t.client===r.client&&t.load===r.load).map(t=>t.unload)];
     if(k==='item') vals=[...live.filter(x=>x.client===r.client&&x.load===r.load&&x.unload===r.unload).map(x=>x.item), ...trips.filter(t=>t.client===r.client&&t.load===r.load&&t.unload===r.unload).map(t=>t.item)];
     if(vals){ if(!vals.length) vals=(k==='load'?trips.map(t=>t.load):k==='unload'?trips.map(t=>t.unload):trips.map(t=>t.item));
       $('#dl'+k[0].toUpperCase()+k.slice(1)).innerHTML=[...new Set(vals)].sort().map(v=>`<option value="${esc(v)}">`).join('') } });
-  box.addEventListener('keydown',e=>{ const el=e.target; if(e.key!=='Enter'||!el.classList.contains('gi')) return; e.preventDefault(); el.dispatchEvent(new Event('change',{bubbles:true}));
+  box.addEventListener('keydown',e=>{ const el=e.target;
+    if(el.classList.contains('carIn') && ac.el===el && acOpen()){
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=ac.items.length; if(n){ ac.hi=(ac.hi+(e.key==='ArrowDown'?1:-1)+n)%n; acPaint() } return }
+      if(e.key==='Escape'){ hideAC(); return }
+      if(e.key==='Enter' && ac.items.length && ac.typed){ e.preventDefault(); const i=+el.dataset.i; pickVeh(i, ac.items[ac.hi].id); focusNext(i,'car'); return }
+    }
+    if(e.key!=='Enter'||!el.classList.contains('gi')) return; e.preventDefault(); el.dispatchEvent(new Event('change',{bubbles:true}));
     const cells=[...box.querySelectorAll('.gi')]; const idx=cells.indexOf(el); const nx=cells[e.shiftKey?idx-1:idx+1];
     if(nx){ nx.focus(); try{ nx.select&&nx.select() }catch(_){} } else if(!e.shiftKey) toast('마지막 칸입니다. 새 행은 [+ 행 추가] 버튼을 누르세요'); });
   box.addEventListener('paste',e=>{ const el=e.target; const txt=(e.clipboardData||window.clipboardData).getData('text'); if(!el.classList.contains('gi')||!/[\t\n]/.test(txt.trim())) return;
     e.preventDefault(); const rows=parsePaste(txt); const i=+el.dataset.i; const cur=draft[i];
-    if(cur && !String(cur.car).trim() && !cur.client) draft.splice(i,1,...rows); else draft.splice(i+1,0,...rows);
+    if(cur && !cur.car && !cur.carText && !cur.client) draft.splice(i,1,...rows); else draft.splice(i+1,0,...rows);
     redrawGrid(); toast(`${rows.length}행 붙여넣음`) });
   box.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; const i=+b.dataset.i;
     if(b.dataset.act==='dup') addRow(i); else { draft.splice(i,1); redrawGrid() } });
@@ -553,7 +675,7 @@ pages.trips_after = () => {
 function exportTrips(){
   const rows=enriched();
   downloadCSV('운행일보_2612.csv',['일자','법인','차번','구분','거래처','상차지','하차지','품명','적재','대수','수량','매출단가','공급가액','운반단가','운반비','수수료율','관리비','차주지급','확인'],
-    rows.map(r=>[r.date,r.corp,r.car,r.type,r.client,r.load,r.unload,r.item,r.cap,r.cnt,r.qty,r.sell,Math.round(r.supply),r.buy,Math.round(r.amt),r.feeRate,Math.round(r.feeAmt),Math.round(r.pay),r.flags.map(f=>f[1]).join(' / ')]));
+    rows.map(r=>[r.date,r.corp,carLabel(r.car),r.type,r.client,r.load,r.unload,r.item,r.cap,r.cnt,r.qty,r.sell,Math.round(r.supply),r.buy,Math.round(r.amt),r.feeRate,Math.round(r.feeAmt),Math.round(r.pay),r.flags.map(f=>f[1]).join(' / ')]));
 }
 function importXlsx(file){
   if(!file) return;
@@ -568,7 +690,7 @@ function importXlsx(file){
     const out=[];
     aoa.slice(hi+1).forEach((r,i)=>{ if(!r||!r[1]||!r[2]) return; const d=r[2] instanceof Date?r[2]:new Date(r[2]); if(isNaN(d)) return;
       const ds=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
-      out.push({id:'x'+(hi+2+i), row:hi+2+i, date:ds, car:String(r[3]??''), client:r[1], load:r[4], unload:r[5], item:r[6], cap:+r[7]||0, cnt:+r[8]||0, sell:+r[10]||0, buy:+r[12]||0,
+      out.push({id:'x'+(hi+2+i), row:hi+2+i, date:ds, car:ensureVeh(r[3]), client:r[1], load:r[4], unload:r[5], item:r[6], cap:+r[7]||0, cnt:+r[8]||0, sell:+r[10]||0, buy:+r[12]||0,
         fee:(()=>{const f=findRate({client:r[1],load:r[4],unload:r[5],item:r[6],date:ds}); return f?f.fee:7})(), note:r[15]||'', note2:r[16]||'', corp:(()=>{const v=String(r[0]||'덕포').trim(); const c=v==='경일'?'경일산업':v; if(!isHQ(c)&&c!=='개인') addVendor(c); return c})(), src:'엑셀'}) });
     baseTrips=out; toast(`"${name}" 시트에서 ${out.length}건 불러옴`); render();
   };
@@ -615,19 +737,19 @@ function saveRate(id){
 
 // 차량 정산
 pages.cars = rows => {
-  const m=[...groupBy(rows,'car').entries()].map(([car,v])=>({car,type:v.every(x=>x.corp==='개인')?'개인':v.every(x=>!isHQ(x.corp)&&x.corp!=='개인')?'타사':(carTypes[car]||'지입'),vendor:[...new Set(v.map(x=>x.corp))].join(', '),n:v.length,qty:sum(v,'qty'),amt:sum(v,'amt'),fee:sum(v,'feeAmt'),pay:sum(v,'pay'),rates:[...new Set(v.map(x=>x.feeRate))].sort().join(', ')})).sort((a,b)=>b.amt-a.amt);
+  const m=[...groupBy(rows,'car').entries()].map(([car,v])=>({car,type:v.every(x=>x.corp==='개인')?'개인':v.every(x=>!isHQ(x.corp)&&x.corp!=='개인')?'타사':(veh(car)?.type||carTypes[car]||'지입'),vendor:[...new Set(v.map(x=>x.corp))].join(', '),n:v.length,qty:sum(v,'qty'),amt:sum(v,'amt'),fee:sum(v,'feeAmt'),pay:sum(v,'pay'),rates:[...new Set(v.map(x=>x.feeRate))].sort().join(', ')})).sort((a,b)=>b.amt-a.amt);
   return header('차량 정산', `차량 ${m.length}대 (지입 ${m.filter(x=>x.type==='지입').length} / 용차 ${m.filter(x=>x.type==='용차').length} / 개인 ${m.filter(x=>x.type==='개인').length} / 타사 ${m.filter(x=>x.type==='타사').length}). 구분을 바꾸면 관리비가 바로 다시 계산됩니다. 타사 매입처와 개인 차량은 입력표에서 차번을 넣으면 지난번 매입처로 자동 선택됩니다. 행을 누르면 차주 정산서가 열립니다.`,
-    `<button class="btn" onclick="downloadCSV('차량정산_2612.csv',['차번','구분','운행','수량','운반비','관리비','차주지급'],[...groupBy(enriched(),'car').entries()].map(([c,v])=>[c,carTypes[c]||'지입',v.length,sum(v,'qty'),Math.round(sum(v,'amt')),Math.round(sum(v,'feeAmt')),Math.round(sum(v,'pay'))]))">CSV 내보내기</button>`)+
+    `<button class="btn" onclick="downloadCSV('차량정산_2612.csv',['차번','구분','운행','수량','운반비','관리비','차주지급'],[...groupBy(enriched(),'car').entries()].map(([c,v])=>[carLabel(c),veh(c)?.type||'지입',v.length,sum(v,'qty'),Math.round(sum(v,'amt')),Math.round(sum(v,'feeAmt')),Math.round(sum(v,'pay'))]))">CSV 내보내기</button>`)+
   `<div class="tbl-wrap"><table><thead><tr><th>차번</th><th>매입처</th><th>구분</th><th class="n">운행 건수</th><th class="n">수량</th><th class="n">운반비 (매출액)</th><th>적용 수수료율</th><th class="n">관리비</th><th class="n">차주 지급액</th><th></th></tr></thead><tbody>
-  ${m.map(x=>`<tr class="click" onclick="carStmt('${x.car}')"><td><b>${x.car}</b></td><td>${esc(x.vendor)}</td><td onclick="event.stopPropagation()">${x.type==='타사'?'<span class="tag t-warn">타사</span>':`<select onchange="carTypes['${x.car}']=this.value;LS.set('cars',carTypes);render()"><option ${x.type==='지입'?'selected':''}>지입</option><option ${x.type==='용차'?'selected':''}>용차</option><option ${x.type==='개인'?'selected':''}>개인</option></select>`}</td>
+  ${m.map(x=>`<tr class="click" onclick="carStmt('${x.car}')"><td><b>${carCell(x.car)}</b></td><td>${esc(x.vendor)}</td><td onclick="event.stopPropagation()">${x.type==='타사'?'<span class="tag t-warn">타사</span>':`<select onchange="const v=veh('${x.car}'); if(v){v.type=this.value;saveVeh()}else{carTypes['${x.car}']=this.value;LS.set('cars',carTypes)} render()"><option ${x.type==='지입'?'selected':''}>지입</option><option ${x.type==='용차'?'selected':''}>용차</option><option ${x.type==='개인'?'selected':''}>개인</option></select>`}</td>
    <td class="n">${x.n}</td><td class="n">${num(x.qty)}</td><td class="n">${won(x.amt)}</td><td>${x.rates}%</td><td class="n">${won(x.fee)}</td><td class="n"><b>${won(x.pay)}</b></td><td><span class="btn sm">정산서</span></td></tr>`).join('')}
   </tbody><tfoot><tr><td colspan="3">합계</td><td class="n">${sum(m,'n')}</td><td class="n">${num(sum(m,'qty'))}</td><td class="n">${won(sum(m,'amt'))}</td><td></td><td class="n">${won(sum(m,'fee'))}</td><td class="n">${won(sum(m,'pay'))}</td><td></td></tr></tfoot></table></div>
   <p class="note mt">지입차 관리비는 현재 엑셀과 동일하게 "운반비 × 수수료율"로 계산합니다. 협의 문서의 확인 사항대로 유류비 등 공제 후 금액 기준이라면 공제 항목만 추가하면 됩니다. 용차는 조정 단가를 단가표에 따로 두고 관리비를 0으로 처리합니다.</p>`;
 };
 function carStmt(car){
   const v=enriched().filter(r=>r.car===car).sort((a,b)=>a.date.localeCompare(b.date));
-  const t=carTypes[car]||'지입';
-  openModal(`<div class="stmt-head"><div><h2>차량 운반비 정산서</h2><div class="muted">2026년 12월분 / 차번 ${car} (${t})</div></div><div style="text-align:right" class="muted">발행 덕포<br>작성 ${user()}</div></div>
+  const t=veh(car)?.type||carTypes[car]||'지입';
+  openModal(`<div class="stmt-head"><div><h2>차량 운반비 정산서</h2><div class="muted">2026년 12월분 / 차량 ${esc(carLabel(car))} (${t})</div></div><div style="text-align:right" class="muted">발행 덕포<br>작성 ${user()}</div></div>
   <div class="stmt-sum"><div><span>운행</span><b>${v.length}건</b></div><div><span>운반비</span><b>${won(sum(v,'amt'))}</b></div><div><span>관리비</span><b>− ${won(sum(v,'feeAmt'))}</b></div><div><span>지급액</span><b>${won(sum(v,'pay'))}</b></div></div>
   <div style="max-height:50vh;overflow:auto"><table><thead><tr><th>일자</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">수량</th><th class="n">단가</th><th class="n">운반비</th><th class="n">관리비</th><th class="n">지급</th></tr></thead><tbody>
   ${v.map(r=>`<tr><td>${r.date.slice(5)}</td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td><td class="n">${num(r.qty)}</td><td class="n">${won(r.buy)}</td><td class="n">${won(r.amt)}</td><td class="n">${won(r.feeAmt)}</td><td class="n">${won(r.pay)}</td></tr>`).join('')}</tbody></table></div>
@@ -736,7 +858,7 @@ pages.close = rows => {
 function exportTax(){
   const rows=enriched();
   const out=[...groupBy(rows,'client').entries()].map(([c,v])=>{const s=Math.round(sum(v,'supply'));return ['2026-12-31','매출','운반수입',c,s,Math.round(s*.1),'12월 운반비']});
-  [...groupBy(rows,'car').entries()].forEach(([car,v])=>{const a=Math.round(sum(v,'amt'));out.push(['2026-12-31','매입','운반비',car+' 차주',a,Math.round(a*.1),'12월 지입 운반비'])});
+  [...groupBy(rows,'car').entries()].forEach(([car,v])=>{const a=Math.round(sum(v,'amt'));out.push(['2026-12-31','매입','운반비',carLabel(car)+' 차주',a,Math.round(a*.1),'12월 지입 운반비'])});
   downloadCSV('세무사랑_전표_2612.csv',['일자','구분','계정과목','거래처','공급가액','부가세','적요'],out);
   toast('세무사랑 업로드 양식은 실제 내보내기 항목 확인 후 맞춥니다');
 }
@@ -753,7 +875,7 @@ pages.check = rows => {
    ${miss.map(([k,v])=>{const [c,l,u,i]=k.split('|');const ps=[...new Set(v.map(r=>won(r.sell)+(r.sell!==r.buy?' / '+won(r.buy):'')))].join(', ');return `<tr><td>${esc(c)}</td><td>${esc(l)}</td><td>${esc(u)}</td><td>${esc(i)}</td><td class="n">${v.length}</td><td>${ps}</td><td><button class="btn sm" onclick="registerRate('${esc(k)}')">단가표 등록</button></td></tr>`}).join('')}
    </tbody></table></div>
   <div class="tbl-wrap mt"><table><thead><tr><th>엑셀 행</th><th>일자</th><th>차번</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">매출단가</th><th class="n">운반단가</th><th class="n">수수료</th><th>내용</th></tr></thead><tbody>
-  ${list.filter(r=>!r.flags.every(f=>f[1]==='단가표 미등록 노선')).map(r=>`<tr><td class="muted">#${r.row}</td><td>${r.date.slice(5)}</td><td>${r.car}</td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td><td class="n">${won(r.sell)}</td><td class="n">${won(r.buy)}</td><td class="n">${r.fee}%</td><td>${tagHtml(r.flags)}</td></tr>`).join('')}
+  ${list.filter(r=>!r.flags.every(f=>f[1]==='단가표 미등록 노선')).map(r=>`<tr><td class="muted">#${r.row}</td><td>${r.date.slice(5)}</td><td>${carCell(r.car)}</td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td><td class="n">${won(r.sell)}</td><td class="n">${won(r.buy)}</td><td class="n">${r.fee}%</td><td>${tagHtml(r.flags)}</td></tr>`).join('')}
   </tbody></table></div>`;
 };
 function registerRate(k){
