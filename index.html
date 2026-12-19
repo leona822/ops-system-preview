@@ -359,7 +359,7 @@ pages.dash = rows => {
       <div class="bars">${days.map(([d,v])=>{const s=sum(v,'supply');return `<div class="b" title="${d} ${won(s)}원 / ${v.length}건"><i style="height:${s/maxD*140}px"></i><em>${+d.slice(8)}</em></div>`}).join('')}</div>
     </div>
     <div class="card"><h3>거래처별 매출 <small>상위 8곳</small></h3>
-      ${clients.map(([k,v])=>`<div class="hbar"><div class="nm">${esc(k)}</div><div class="tr"><i style="width:${v/maxC*100}%"></i></div><div class="vv">${won(v/10000)}만</div></div>`).join('')}
+      <table><tbody>${clients.map(([k,v],i)=>`<tr><td class="muted" style="width:24px">${i+1}</td><td>${esc(k)}</td><td class="n">${won(v)}</td><td class="n muted">${(v/S*100||0).toFixed(1)}%</td></tr>`).join('')}</tbody></table>
     </div>
   </div>
   <div class="grid c2 mt">
@@ -800,10 +800,10 @@ pages.query = rows => {
   } else {
     const g=[...groupBy(list,QKEY[qf.by]).entries()].map(([k,v])=>({k,...qSum(v)}));
     g.sort(qf.by==='date'?(a,b)=>a.k.localeCompare(b.k):(a,b)=>b.supply-a.supply);
-    const lab=QLABEL[qf.by]||(k=>k); const maxS=Math.max(...g.map(x=>x.supply),1);
-    body=`<div class="tbl-wrap"><table><thead><tr><th>${QBY[qf.by].replace('별','')}</th><th class="n">운행</th><th class="n">대수</th><th class="n">수량</th><th class="n">공급가액</th><th style="width:140px"></th><th class="n">운반비</th><th class="n">관리비</th><th class="n">차주지급</th><th class="n">회사 몫</th></tr></thead><tbody>
-    ${g.map(x=>`<tr class="click" onclick="qDrill('${qf.by}','${esc(x.k)}')" title="눌러서 상세 보기"><td><b>${qf.by==='car'?carCell(x.k):esc(lab(x.k))}</b></td><td class="n">${x.n}</td><td class="n">${x.cnt}</td><td class="n">${num(x.qty)}</td><td class="n">${won(x.supply)}</td><td><div class="tr" style="background:#eef1f5;border-radius:4px;height:8px;overflow:hidden"><i style="display:block;height:100%;width:${x.supply/maxS*100}%;background:var(--brand-2)"></i></div></td><td class="n">${won(x.amt)}</td><td class="n">${won(x.fee)}</td><td class="n">${won(x.pay)}</td><td class="n">${won(x.supply-x.pay)}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td>합계 (${g.length})</td><td class="n">${T.n}</td><td class="n">${T.cnt}</td><td class="n">${num(T.qty)}</td><td class="n">${won(T.supply)}</td><td></td><td class="n">${won(T.amt)}</td><td class="n">${won(T.fee)}</td><td class="n">${won(T.pay)}</td><td class="n">${won(T.supply-T.pay)}</td></tr></tfoot></table></div>`;
+    const lab=QLABEL[qf.by]||(k=>k);
+    body=`<div class="tbl-wrap"><table><thead><tr><th>${QBY[qf.by].replace('별','')}</th><th class="n">운행</th><th class="n">대수</th><th class="n">수량</th><th class="n">공급가액</th><th class="n">운반비</th><th class="n">관리비</th><th class="n">차주지급</th><th class="n">회사 몫</th></tr></thead><tbody>
+    ${g.map(x=>`<tr class="click" onclick="qDrill('${qf.by}','${esc(x.k)}')" title="눌러서 상세 보기"><td><b>${qf.by==='car'?carCell(x.k):esc(lab(x.k))}</b></td><td class="n">${x.n}</td><td class="n">${x.cnt}</td><td class="n">${num(x.qty)}</td><td class="n">${won(x.supply)}</td><td class="n">${won(x.amt)}</td><td class="n">${won(x.fee)}</td><td class="n">${won(x.pay)}</td><td class="n">${won(x.supply-x.pay)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>합계 (${g.length})</td><td class="n">${T.n}</td><td class="n">${T.cnt}</td><td class="n">${num(T.qty)}</td><td class="n">${won(T.supply)}</td><td class="n">${won(T.amt)}</td><td class="n">${won(T.fee)}</td><td class="n">${won(T.pay)}</td><td class="n">${won(T.supply-T.pay)}</td></tr></tfoot></table></div>`;
   }
   return header('운행 조회', '기간, 차량, 거래처 등으로 걸러서 보고, 일자별, 차량별, 거래처별 합계로 묶어 봅니다. 합계 행을 누르면 그 조건의 상세 목록으로 들어갑니다.',
     `<button class="btn" onclick="exportQuery()">현재 화면 CSV</button><button class="btn" onclick="window.print()">인쇄</button>`)+
@@ -1000,7 +1000,7 @@ pages.card = () => {
     <div class="tbl-wrap" style="max-height:none"><table><thead><tr><th>사용일</th><th>카드</th><th>가맹점</th><th class="n">금액</th><th>계정과목</th></tr></thead><tbody>
     ${rows.map((r,i)=>`<tr><td>${r.date}</td><td>${esc(r.card)}</td><td>${esc(r.store)}</td><td class="n">${won(r.amt)}</td><td><select onchange="setAcct(${i},this.value)">${[...new Set([...CARD_RULES.map(x=>x[1]),'미분류','접대비','지급수수료'])].map(a=>`<option ${a===r.acct?'selected':''}>${a}</option>`).join('')}</select></td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="3">합계 ${rows.length}건</td><td class="n">${won(sum(rows,'amt'))}</td><td></td></tr></tfoot></table></div>
-    <div><div class="card"><h3>계정과목별</h3>${byA.map(([a,v])=>`<div class="hbar"><div class="nm">${a}</div><div class="tr"><i style="width:${v/byA[0][1]*100}%"></i></div><div class="vv">${won(v)}</div></div>`).join('')}</div>
+    <div><div class="card"><h3>계정과목별</h3><table><tbody>${byA.map(([a,v])=>`<tr><td>${a}</td><td class="n"><b>${won(v)}</b></td></tr>`).join('')}</tbody></table></div>
     <div class="card mt"><h3>카드별</h3><table><tbody>${byC.map(([c,v,n])=>`<tr><td>${esc(c)}</td><td class="n">${n}건</td><td class="n"><b>${won(v)}</b></td></tr>`).join('')}</tbody></table></div></div>
   </div>`;
 };
