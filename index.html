@@ -136,6 +136,9 @@ table.rzfixed{table-layout:fixed}
 table.rzfixed th,table.rzfixed td{overflow:hidden;text-overflow:ellipsis}
 .gtbl.rzfixed .gi{width:100%!important;min-width:0}
 body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+td.pv{cursor:pointer;background:#f4f8fc}
+td.pv:hover{background:var(--brand-soft)}
+.pivot td,.pivot th{padding:6px 7px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1b1f27;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
 .toast.on{opacity:1}
 .mt{margin-top:14px}
@@ -155,8 +158,10 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
     <div class="sec">물류</div>
     <a data-p="dash">대시보드</a>
     <a data-p="trips">운행일보</a>
+    <a data-p="query">운행 조회</a>
     <a data-p="rates">단가표</a>
     <a data-p="vehicles">차량 관리</a>
+    <a data-p="clientMgmt">거래처 관리</a>
     <a data-p="cars">차량 정산</a>
     <div class="sec">회계</div>
     <a data-p="clients">거래처 매출/미수</a>
@@ -196,6 +201,14 @@ const SEED_MEMO={'7762':'중장거리','7741':'중장거리','7646':'중장거�
 let vehicles = LS.get('vehicles', null) || [...new Set(baseTrips.map(t=>t.car))].sort().map(n=>({id:n, region:'', front:'', kana:'', num:n, vendor:'덕포', type:carTypes[n]||'지입', owner:'', cap:'', memo:SEED_MEMO[n]||'', active:true}));
 vehicles.forEach(v=>{ if(v.type==='개인'||v.type==='타사') v.type=EXT });
 const saveVeh=()=>LS.set('vehicles',vehicles);
+let clientRename = LS.get('clientRename', {});
+baseTrips.forEach(t=>{ if(clientRename[t.client]) t.client=clientRename[t.client] });
+const CLIENT_GROUP={}; rates.forEach(r=>{ if(!CLIENT_GROUP[r.client]) CLIENT_GROUP[r.client]=String(r.group||'').replace(/\s*\(.*$/,'') });
+let clientsDb = LS.get('clients', null) || [...new Set([...rates.map(r=>r.client),...baseTrips.map(t=>t.client)])].sort().map((n,i)=>({id:'c'+(i+1), name:n, hq:'덕포', bizNo:'', ceo:'', manager:'', phone:'', pay:'', memo:CLIENT_GROUP[n]||'', active:true}));
+const saveClients=()=>LS.set('clients',clientsDb);
+const clientNames=(all)=>clientsDb.filter(c=>all||c.active!==false).map(c=>c.name).sort();
+const isClient=n=>clientsDb.some(c=>c.name===n);
+function ensureClient(n){ n=String(n??'').trim(); if(n && !isClient(n)){ clientsDb.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,5), name:n, hq:'덕포', bizNo:'', ceo:'', manager:'', phone:'', pay:'', memo:'엑셀 불러오기로 자동 등록', active:true}); saveClients() } return n }
 const veh=id=>vehicles.find(v=>v.id===id);
 const hasFull=v=>!!(v.region||v.front||v.kana);
 const plateOf=v=>`${v.region||''}${v.front||''}${v.kana||''}${v.num}`;
@@ -383,6 +396,7 @@ function rowStatus(r){
   const need=[]; if(!r.car)need.push(r.carText?'차량 선택':'차량'); if(!r.client||!r.load||!r.unload||!r.item)need.push('노선'); if(!(+r.cap))need.push('적재'); if(!(+r.cnt))need.push('대수');
   if(need.length) return ['mute', need.join(', ')+' 입력'];
   if(!veh(r.car)) return ['mute','미등록 차량 (차량 관리에서 등록)'];
+  if(!isClient(r.client)) return ['mute','미등록 거래처 (거래처 관리에서 등록)'];
   const x=rowRate(r);
   if(!x && !(+r.sell)) return ['mute','단가 입력 (단가표 없음)'];
   if(isDup(r)) return ['bad','같은 운행 이미 있음'];
@@ -453,7 +467,7 @@ pages.trips = rows => {
       </div>
       <div class="chips"><span class="muted">최근 자주 쓴 노선</span>${recentRoutes().map(([k,n])=>{const [c,l,u,i]=k.split('|');return `<button onclick="useRoute('${esc(k)}')" title="최근 7일 ${n}건">${esc(c)} <b>${esc(l)}→${esc(u)}</b> ${esc(i)}</button>`}).join('')}</div>
       <div class="gridbox" id="gridBox">${gridHtml()}</div>
-      <datalist id="dlClient">${[...new Set([...rates.map(r=>r.client),...baseTrips.map(t=>t.client)])].sort().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+      <datalist id="dlClient">${clientNames().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
       <datalist id="dlLoad"></datalist><datalist id="dlUnload"></datalist><datalist id="dlItem"></datalist>
       <div class="gridfoot"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" onclick="addRow()">+ 행 추가</button><div id="gridSum"></div></div>
         <div style="display:flex;gap:8px"><button class="btn" onclick="if(confirm('입력표를 비울까요?')){draft=[];saveDraft();render()}">입력표 비우기</button><button class="btn pri" onclick="commitDraft()">운행일보에 모두 추가</button></div></div>
@@ -480,6 +494,7 @@ pages.trips = rows => {
     <select onchange="tf.client=this.value;render()"><option value="">전체 거래처</option>${clients.map(c=>`<option ${tf.client===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
     <select onchange="tf.flag=this.value;render()"><option value="">전체</option><option value="issue" ${tf.flag==='issue'?'selected':''}>확인 필요만</option><option value="new" ${tf.flag==='new'?'selected':''}>직접 입력분만</option></select>
     <span class="muted">${list.length}건${list.length>400?' (앞 400건 표시)':''}</span>
+    <button class="btn sm" onclick="go('query')">기간/차량별 조회</button>
     <span style="flex:1"></span>
     <button class="btn sm ${selected.size?'pri':''}" onclick="copySelected()" ${selected.size?'':'disabled'}>선택 ${selected.size}건 입력표로 복사</button>
     ${lastBatch.length?`<button class="btn sm" onclick="undoBatch()">방금 추가한 ${lastBatch.length}건 취소</button>`:''}
@@ -722,11 +737,109 @@ function importXlsx(file){
     const out=[];
     aoa.slice(hi+1).forEach((r,i)=>{ if(!r||!r[1]||!r[2]) return; const d=r[2] instanceof Date?r[2]:new Date(r[2]); if(isNaN(d)) return;
       const ds=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
-      out.push({id:'x'+(hi+2+i), row:hi+2+i, date:ds, car:ensureVeh(r[3]), client:r[1], load:r[4], unload:r[5], item:r[6], cap:+r[7]||0, cnt:+r[8]||0, sell:+r[10]||0, buy:+r[12]||0,
+      out.push({id:'x'+(hi+2+i), row:hi+2+i, date:ds, car:ensureVeh(r[3]), client:ensureClient(clientRename[r[1]]||r[1]), load:r[4], unload:r[5], item:r[6], cap:+r[7]||0, cnt:+r[8]||0, sell:+r[10]||0, buy:+r[12]||0,
         fee:(()=>{const f=findRate({client:r[1],load:r[4],unload:r[5],item:r[6],date:ds}); return f?f.fee:7})(), note:r[15]||'', note2:r[16]||'', corp:(()=>{const v=String(r[0]||'덕포').trim(); const c=v==='경일'?'경일산업':v; if(!isHQ(c)) addVendor(c); return c})(), src:'엑셀'}) });
     baseTrips=out; toast(`"${name}" 시트에서 ${out.length}건 불러옴`); render();
   };
   fr.readAsArrayBuffer(file);
+}
+
+// 운행 조회
+let qf = Object.assign({from:'',to:'',car:'',corp:'',client:'',load:'',unload:'',item:'',flag:'',q:'',by:'date',pv:'n'}, LS.get('qf',{}));
+const saveQf=()=>LS.set('qf',qf);
+const QBY={detail:'상세 목록',date:'일자별',car:'차량별',corp:'매입처별',client:'거래처별',route:'노선별',item:'품명별',pivot:'차량 × 일자'};
+const QKEY={date:r=>r.date, car:r=>r.car, corp:r=>r.corp, client:r=>r.client, route:r=>r.load+'|'+r.unload, item:r=>r.item};
+const QLABEL={car:k=>carLabel(k), route:k=>k.replace('|',' → ')};
+const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+function qRange(kind){
+  const t=new Date(); const d=new Date(t);
+  if(kind==='today'){ qf.from=qf.to=ymd(t) }
+  else if(kind==='yday'){ d.setDate(d.getDate()-1); qf.from=qf.to=ymd(d) }
+  else if(kind==='7d'){ d.setDate(d.getDate()-6); qf.from=ymd(d); qf.to=ymd(t) }
+  else if(kind==='month'){ qf.from=ymd(new Date(t.getFullYear(),t.getMonth(),1)); qf.to=ymd(t) }
+  else if(kind==='last'){ qf.from=ymd(new Date(t.getFullYear(),t.getMonth()-1,1)); qf.to=ymd(new Date(t.getFullYear(),t.getMonth(),0)) }
+  else { qf.from=qf.to='' }
+  saveQf(); render();
+}
+function qFilter(rows, skip){
+  return rows.filter(r=>(skip==='date'||((!qf.from||r.date>=qf.from)&&(!qf.to||r.date<=qf.to)))
+    &&(skip==='car'||!qf.car||r.car===qf.car)&&(skip==='corp'||!qf.corp||r.corp===qf.corp)&&(skip==='client'||!qf.client||r.client===qf.client)
+    &&(skip==='load'||!qf.load||r.load===qf.load)&&(skip==='unload'||!qf.unload||r.unload===qf.unload)&&(skip==='item'||!qf.item||r.item===qf.item)
+    &&(!qf.flag||(qf.flag==='issue'?r.flags.some(f=>f[0]!=='info'):r.src==='직접입력'))
+    &&(!qf.q||[r.date,carLabel(r.car),r.corp,r.client,r.load,r.unload,r.item].join(' ').includes(qf.q)));
+}
+function qSet(k,v){ qf[k]=v; saveQf(); render() }
+function qDrill(by,key){
+  if(by==='date'){ qf.from=qf.to=key } else if(by==='route'){ const [l,u]=key.split('|'); qf.load=l; qf.unload=u } else qf[by]=key;
+  qf.by='detail'; saveQf(); render(); window.scrollTo({top:0,behavior:'smooth'});
+}
+function qReset(){ const by=qf.by; qf={from:'',to:'',car:'',corp:'',client:'',load:'',unload:'',item:'',flag:'',q:'',by,pv:qf.pv}; saveQf(); render() }
+const qSum=v=>({n:v.length, cnt:sum(v,'cnt'), qty:sum(v,'qty'), supply:sum(v,'supply'), amt:sum(v,'amt'), fee:sum(v,'feeAmt'), pay:sum(v,'pay')});
+
+pages.query = rows => {
+  const list=qFilter(rows).sort((a,b)=>a.date.localeCompare(b.date)||carLabel(a.car).localeCompare(carLabel(b.car)));
+  const T=qSum(list);
+  // 선택지: 다른 조건으로 걸러진 범위 안에서만 보여줌
+  const opt=(k,keyFn,labelFn)=>{ const vals=[...new Set(qFilter(rows,k).map(keyFn))].sort((a,b)=>String(labelFn?labelFn(a):a).localeCompare(String(labelFn?labelFn(b):b)));
+    return `<select onchange="qSet('${k}',this.value)"><option value="">전체 ${({car:'차량',corp:'매입처',client:'거래처',load:'상차지',unload:'하차지',item:'품명'})[k]}</option>${vals.map(v=>`<option value="${esc(v)}" ${qf[k]===v?'selected':''}>${esc(labelFn?labelFn(v):v)}</option>`).join('')}</select>` };
+  const chips=[['from','시작',qf.from],['to','종료',qf.to],['car','차량',qf.car&&carLabel(qf.car)],['corp','매입처',qf.corp],['client','거래처',qf.client],['load','상차지',qf.load],['unload','하차지',qf.unload],['item','품명',qf.item],['flag','상태',qf.flag==='issue'?'확인 필요':qf.flag==='new'?'직접 입력':''],['q','검색',qf.q]].filter(c=>c[2]);
+  let body='';
+  if(qf.by==='detail'){
+    const shown=list.slice(0,500);
+    body=`<div class="tbl-wrap"><table><thead><tr><th>일자</th><th>매입처</th><th>차량</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">적재</th><th class="n">대수</th><th class="n">수량</th><th class="n">매출단가</th><th class="n">공급가액</th><th class="n">운반단가</th><th class="n">운반비</th><th>확인</th><th class="n">수수료</th><th class="n">관리비</th><th class="n">차주지급</th></tr></thead><tbody>
+    ${shown.map(r=>`<tr><td>${r.date}</td><td>${esc(r.corp)}</td><td>${carCell(r.car)}</td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td><td class="n">${num(r.cap)}</td><td class="n">${r.cnt}</td><td class="n">${num(r.qty)}</td><td class="n">${won(r.sell)}</td><td class="n">${won(r.supply)}</td><td class="n">${won(r.buy)}</td><td class="n">${won(r.amt)}</td><td>${tagHtml(r.flags)}</td><td class="n">${r.feeRate}%</td><td class="n">${won(r.feeAmt)}</td><td class="n">${won(r.pay)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="8">합계 ${T.n}건${list.length>500?' (앞 500건 표시)':''}</td><td class="n">${T.cnt}</td><td class="n">${num(T.qty)}</td><td></td><td class="n">${won(T.supply)}</td><td></td><td class="n">${won(T.amt)}</td><td></td><td></td><td class="n">${won(T.fee)}</td><td class="n">${won(T.pay)}</td></tr></tfoot></table></div>`;
+  } else if(qf.by==='pivot'){
+    const days=[...new Set(list.map(r=>r.date))].sort(); const cars=[...groupBy(list,'car').entries()].sort((a,b)=>carLabel(a[0]).localeCompare(carLabel(b[0])));
+    const val=v=>qf.pv==='n'?v.length:qf.pv==='cnt'?sum(v,'cnt'):qf.pv==='qty'?sum(v,'qty'):sum(v,qf.pv);
+    const fmt=x=>qf.pv==='n'||qf.pv==='cnt'?(x||''):qf.pv==='qty'?(x?num(x):''):(x?won(x):'');
+    body=`<div class="filters"><span class="muted">표시 값</span>${[['n','운행 건수'],['cnt','대수'],['qty','수량'],['supply','공급가액'],['amt','운반비']].map(([k,l])=>`<button class="btn sm ${qf.pv===k?'pri':''}" onclick="qSet('pv','${k}')">${l}</button>`).join('')}<span class="muted">칸을 누르면 그 차량, 그날 운행 상세로 이동</span></div>
+    <div class="tbl-wrap"><table class="pivot"><thead><tr><th>차량</th>${days.map(d=>`<th class="n">${+d.slice(5,7)}/${+d.slice(8)}</th>`).join('')}<th class="n">합계</th></tr></thead><tbody>
+    ${cars.map(([c,v])=>{const byD=groupBy(v,'date');return `<tr><td><b>${carCell(c)}</b></td>${days.map(d=>{const x=byD.get(d);return `<td class="n ${x?'pv':''}" ${x?`onclick="qf.car='${esc(c)}';qDrill('date','${d}')"`:''}>${x?fmt(val(x)):''}</td>`}).join('')}<td class="n"><b>${fmt(val(v))}</b></td></tr>`}).join('')}</tbody>
+    <tfoot><tr><td>합계</td>${days.map(d=>`<td class="n">${fmt(val(list.filter(r=>r.date===d)))}</td>`).join('')}<td class="n">${fmt(val(list))}</td></tr></tfoot></table></div>`;
+  } else {
+    const g=[...groupBy(list,QKEY[qf.by]).entries()].map(([k,v])=>({k,...qSum(v)}));
+    g.sort(qf.by==='date'?(a,b)=>a.k.localeCompare(b.k):(a,b)=>b.supply-a.supply);
+    const lab=QLABEL[qf.by]||(k=>k); const maxS=Math.max(...g.map(x=>x.supply),1);
+    body=`<div class="tbl-wrap"><table><thead><tr><th>${QBY[qf.by].replace('별','')}</th><th class="n">운행</th><th class="n">대수</th><th class="n">수량</th><th class="n">공급가액</th><th style="width:140px"></th><th class="n">운반비</th><th class="n">관리비</th><th class="n">차주지급</th><th class="n">회사 몫</th></tr></thead><tbody>
+    ${g.map(x=>`<tr class="click" onclick="qDrill('${qf.by}','${esc(x.k)}')" title="눌러서 상세 보기"><td><b>${qf.by==='car'?carCell(x.k):esc(lab(x.k))}</b></td><td class="n">${x.n}</td><td class="n">${x.cnt}</td><td class="n">${num(x.qty)}</td><td class="n">${won(x.supply)}</td><td><div class="tr" style="background:#eef1f5;border-radius:4px;height:8px;overflow:hidden"><i style="display:block;height:100%;width:${x.supply/maxS*100}%;background:var(--brand-2)"></i></div></td><td class="n">${won(x.amt)}</td><td class="n">${won(x.fee)}</td><td class="n">${won(x.pay)}</td><td class="n">${won(x.supply-x.pay)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>합계 (${g.length})</td><td class="n">${T.n}</td><td class="n">${T.cnt}</td><td class="n">${num(T.qty)}</td><td class="n">${won(T.supply)}</td><td></td><td class="n">${won(T.amt)}</td><td class="n">${won(T.fee)}</td><td class="n">${won(T.pay)}</td><td class="n">${won(T.supply-T.pay)}</td></tr></tfoot></table></div>`;
+  }
+  return header('운행 조회', '기간, 차량, 거래처 등으로 걸러서 보고, 일자별, 차량별, 거래처별 합계로 묶어 봅니다. 합계 행을 누르면 그 조건의 상세 목록으로 들어갑니다.',
+    `<button class="btn" onclick="exportQuery()">현재 화면 CSV</button><button class="btn" onclick="window.print()">인쇄</button>`)+
+  `<div class="card no-print-pad">
+    <div class="filters" style="margin-bottom:8px">
+      <span class="muted">기간</span><input type="date" value="${qf.from}" onchange="qSet('from',this.value)"><span class="muted">~</span><input type="date" value="${qf.to}" onchange="qSet('to',this.value)">
+      ${[['today','오늘'],['yday','어제'],['7d','최근 7일'],['month','이번 달'],['last','지난달'],['all','전체 기간']].map(([k,l])=>`<button class="btn sm" onclick="qRange('${k}')">${l}</button>`).join('')}
+    </div>
+    <div class="filters" style="margin-bottom:0">
+      ${opt('car',r=>r.car,carLabel)}${opt('corp',r=>r.corp)}${opt('client',r=>r.client)}${opt('load',r=>r.load)}${opt('unload',r=>r.unload)}${opt('item',r=>r.item)}
+      <select onchange="qSet('flag',this.value)"><option value="">전체 상태</option><option value="issue" ${qf.flag==='issue'?'selected':''}>확인 필요만</option><option value="new" ${qf.flag==='new'?'selected':''}>직접 입력분만</option></select>
+      <input placeholder="검색어" value="${esc(qf.q)}" style="width:130px" onchange="qSet('q',this.value)">
+      <button class="btn sm" onclick="qReset()">조건 초기화</button>
+    </div>
+    ${chips.length?`<div class="chips" style="margin:10px 0 0">${chips.map(([k,l,v])=>`<button onclick="qSet('${k}','')" title="조건 빼기">${l}: <b>${esc(v)}</b> ×</button>`).join('')}</div>`:''}
+  </div>
+  <div class="grid k4 mt">
+    <div class="card kpi"><div class="l">운행</div><div class="v">${T.n}<span style="font-size:14px;font-weight:500"> 건</span></div><div class="s">대수 ${T.cnt} / 수량 ${num(T.qty)}</div></div>
+    <div class="card kpi"><div class="l">공급가액</div><div class="v">${won(T.supply)}</div><div class="s">부가세 포함 ${won(T.supply*1.1)}</div></div>
+    <div class="card kpi"><div class="l">운반비</div><div class="v">${won(T.amt)}</div><div class="s">관리비 ${won(T.fee)}</div></div>
+    <div class="card kpi"><div class="l">차주 지급</div><div class="v">${won(T.pay)}</div><div class="s">차량 ${new Set(list.map(r=>r.car)).size}대</div></div>
+    <div class="card kpi"><div class="l">회사 몫</div><div class="v">${won(T.supply-T.pay)}</div><div class="s">${T.supply?((T.supply-T.pay)/T.supply*100).toFixed(1):0}%</div></div>
+  </div>
+  <div class="tabs mt">${Object.entries(QBY).map(([k,l])=>`<button class="${qf.by===k?'on':''}" onclick="qSet('by','${k}')">${l}</button>`).join('')}</div>
+  ${list.length?body:'<div class="card empty">조건에 맞는 운행이 없습니다. 기간이나 조건을 바꿔 보세요.</div>'}`;
+};
+function exportQuery(){
+  const list=qFilter(enriched());
+  if(qf.by==='detail'||qf.by==='pivot'){
+    downloadCSV('운행조회_상세.csv',['일자','매입처','차량','거래처','상차지','하차지','품명','적재','대수','수량','매출단가','공급가액','운반단가','운반비','수수료율','관리비','차주지급'],
+      list.map(r=>[r.date,r.corp,carLabel(r.car),r.client,r.load,r.unload,r.item,r.cap,r.cnt,r.qty,r.sell,Math.round(r.supply),r.buy,Math.round(r.amt),r.feeRate,Math.round(r.feeAmt),Math.round(r.pay)]));
+  } else {
+    const lab=QLABEL[qf.by]||(k=>k);
+    downloadCSV(`운행조회_${QBY[qf.by]}.csv`,[QBY[qf.by].replace('별',''),'운행','대수','수량','공급가액','운반비','관리비','차주지급','회사몫'],
+      [...groupBy(list,QKEY[qf.by]).entries()].map(([k,v])=>{const s=qSum(v);return [lab(k),s.n,s.cnt,s.qty,Math.round(s.supply),Math.round(s.amt),Math.round(s.fee),Math.round(s.pay),Math.round(s.supply-s.pay)]}));
+  }
 }
 
 // 단가표
@@ -758,7 +871,7 @@ function rateModal(id, preset){
     ${f('fee','수수료율 %','number')}
     ${id?`<div style="grid-column:span 3"><label>변경 사유 (단가가 바뀔 때)</label><select id="rf_why"><option>거래처 협의 (월 단가)</option><option>유가 변동</option><option>운반거리 변경</option><option>품목/하차지 변경</option><option>입력 오류 수정</option></select></div>`:''}
   </div>
-  <datalist id="rl_group">${L('group')}</datalist><datalist id="rl_client">${L('client')}</datalist><datalist id="rl_load">${L('load')}</datalist><datalist id="rl_unload">${L('unload')}</datalist><datalist id="rl_item">${L('item')}</datalist>
+  <datalist id="rl_group">${L('group')}</datalist><datalist id="rl_client">${clientNames().map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="rl_load">${L('load')}</datalist><datalist id="rl_unload">${L('unload')}</datalist><datalist id="rl_item">${L('item')}</datalist>
   ${id&&r.history.length?`<h3 style="font-size:14px;margin:18px 0 8px">변경 이력</h3>
   <table><thead><tr><th>변경일</th><th class="n">매출</th><th class="n">운반</th><th class="n">수수료</th><th>사유</th><th>변경자</th></tr></thead><tbody>${r.history.map(h=>`<tr><td>${h.date}</td><td class="n">${won(h.sell)}</td><td class="n">${won(h.buy)}</td><td class="n">${h.fee}%</td><td>${esc(h.reason)}</td><td>${esc(h.by)}</td></tr>`).join('')}</tbody></table>`:''}
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="saveRate(${id||'null'})">저장 (작성자 ${user()})</button></div>`);
@@ -766,6 +879,7 @@ function rateModal(id, preset){
 function saveRate(id){
   const g=k=>($('#rf_'+k).value||'').trim(); const d={group:g('group')||'신규 등록', client:g('client'), load:g('load'), unload:g('unload'), item:g('item'), cap:+g('cap')||0, sell:+g('sell'), buy:+g('buy'), fee:g('fee')===''?7:+g('fee')};
   if(!d.client||!d.load||!d.unload||!d.item||!d.cap||!g('sell')||!g('buy')){ toast('거래처, 상차지, 하차지, 품명, 적재, 단가를 입력하세요'); return }
+  if(!isClient(d.client)){ if(confirm(`"${d.client}"은(는) 등록되지 않은 거래처입니다. 거래처 관리에 등록하고 계속할까요?`)){ clientsDb.push({id:'c'+Date.now(),name:d.client,hq:'덕포',bizNo:'',ceo:'',manager:'',phone:'',pay:'',memo:'단가 추가 때 등록',active:true}); saveClients() } else return }
   if(liveRates().some(x=>x.id!==id&&x.client===d.client&&x.load===d.load&&x.unload===d.unload&&x.item===d.item)){ toast('같은 거래처, 상차지, 하차지, 품명 단가가 이미 있습니다'); return }
   d.basis=d.cap===1?'탕':'톤'; const today=new Date().toISOString().slice(0,10);
   if(id){ const r=rates.find(x=>x.id===id); const changed=r.sell!==d.sell||r.buy!==d.buy||r.fee!==d.fee; Object.assign(r,d);
@@ -798,6 +912,60 @@ function carStmt(car){
   <div style="max-height:50vh;overflow:auto"><table><thead><tr><th>일자</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">수량</th><th class="n">단가</th><th class="n">운반비</th><th class="n">관리비</th><th class="n">지급</th></tr></thead><tbody>
   ${v.map(r=>`<tr><td>${r.date.slice(5)}</td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td><td class="n">${num(r.qty)}</td><td class="n">${won(r.buy)}</td><td class="n">${won(r.amt)}</td><td class="n">${won(r.feeAmt)}</td><td class="n">${won(r.pay)}</td></tr>`).join('')}</tbody></table></div>
   <div class="no-print" style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="closeModal()">닫기</button><button class="btn pri" onclick="document.body.classList.add('printing');window.print();document.body.classList.remove('printing')">인쇄 / PDF</button></div>`);
+}
+
+// 거래처 관리
+let cq='';
+pages.clientMgmt = rows => {
+  const all=[...baseTrips,...addedTrips];
+  const st=c=>{ const v=rows.filter(r=>r.client===c.name); return {n:v.length, s:sum(v,'supply'), rates:liveRates().filter(r=>r.client===c.name).length, ar:sum(v,'supply')*1.1-(SAMPLE_DEPOSITS[c.name]||0)} };
+  const list=clientsDb.filter(c=>!cq||[c.name,c.bizNo,c.manager,c.memo,c.hq].join(' ').includes(cq)).map(c=>({...c,...st(c)})).sort((a,b)=>b.s-a.s||a.name.localeCompare(b.name));
+  const noBiz=clientsDb.filter(c=>!c.bizNo).length;
+  return header('거래처 관리', `등록 거래처 ${clientsDb.length}곳 (사용 ${clientsDb.filter(c=>c.active!==false).length}곳). 운행일보와 단가표에는 여기 등록된 거래처만 들어갑니다. 거래처명을 누르면 거래처원장이 열립니다.`,
+    `<button class="btn" onclick="downloadCSV('거래처목록.csv',['거래처명','거래 본사','사업자번호','대표자','담당자','연락처','결제 조건','메모','사용'],clientsDb.map(c=>[c.name,c.hq,c.bizNo,c.ceo,c.manager,c.phone,c.pay,c.memo,c.active===false?'중지':'사용']))">CSV 내보내기</button><button class="btn pri" onclick="clientModal()">+ 거래처 등록</button>`)+
+  (noBiz?`<div class="note">기존 엑셀에는 거래처 이름만 있어서 ${noBiz}곳은 사업자번호, 담당자, 결제 조건이 비어 있습니다. 세금계산서와 세무사랑 거래처 코드 연결에 필요하니 [수정]에서 채워 주세요.</div>`:'')+
+  `<div class="filters mt"><input placeholder="거래처명, 사업자번호, 담당자 검색" value="${esc(cq)}" oninput="cq=this.value;clearTimeout(window._cq);window._cq=setTimeout(()=>{render();const i=document.querySelector('.filters input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)"><span class="muted">${list.length}곳</span></div>
+  <div class="tbl-wrap"><table><thead><tr><th>거래처명</th><th>거래 본사</th><th>사업자번호</th><th>담당자</th><th>연락처</th><th>결제 조건</th><th class="n">단가</th><th class="n">운행</th><th class="n">매출 (공급가액)</th><th class="n">미수 <span class="tag t-mute">예시</span></th><th>메모</th><th>상태</th><th></th></tr></thead><tbody>
+  ${list.map(c=>`<tr style="${c.active===false?'color:#9aa3ae':''}"><td><a href="javascript:void 0" onclick="ledger('${esc(c.name)}')" style="color:inherit;font-weight:700">${esc(c.name)}</a></td><td>${esc(c.hq||'')}</td><td>${c.bizNo?esc(c.bizNo):'<span class="tag t-warn">미입력</span>'}</td><td>${esc(c.manager||'')}</td><td>${esc(c.phone||'')}</td><td>${esc(c.pay||'')}</td>
+   <td class="n">${c.rates||''}</td><td class="n">${c.n||''}</td><td class="n">${c.s?won(c.s):''}</td><td class="n">${c.n?won(c.ar):''}</td><td class="muted">${esc(c.memo||'')}</td>
+   <td>${c.active===false?'<span class="tag t-mute">사용 중지</span>':'<span class="tag t-ok">사용</span>'}</td><td><button class="btn sm" onclick="clientModal('${esc(c.id)}')">수정</button> <button class="btn sm" onclick="delClient('${esc(c.id)}')">삭제</button></td></tr>`).join('')}
+  </tbody></table></div>`;
+};
+function clientModal(id, preset, cb){
+  const c=id?clientsDb.find(x=>x.id===id):{name:'',hq:'덕포',bizNo:'',ceo:'',manager:'',phone:'',pay:'',memo:'',active:true,...(preset||{})};
+  window._clientCb=cb||null;
+  const f=(k,l,ph='')=>`<div><label>${l}</label><input id="cf_${k}" value="${esc(c[k]??'')}" placeholder="${ph}" autocomplete="off"></div>`;
+  openModal(`<h2>${id?'거래처 수정':'거래처 등록'}</h2><p class="muted">${id?'거래처명을 바꾸면 단가표와 운행일보의 이름도 함께 바뀝니다.':'운행 입력 때 거래처 칸 목록에 바로 나옵니다.'}</p>
+  <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    ${f('name','거래처명 *','예: 에스피')}
+    <div><label>거래 본사 (세금계산서 발행)</label><select id="cf_hq">${HQ.map(h=>`<option ${c.hq===h?'selected':''}>${h}</option>`).join('')}</select></div>
+    ${f('bizNo','사업자번호','000-00-00000')}${f('ceo','대표자')}${f('manager','담당자')}${f('phone','연락처')}
+    ${f('pay','결제 조건','예: 월말 마감, 익월 말 입금')}
+    <div style="grid-column:span 2"><label>메모</label><input id="cf_memo" value="${esc(c.memo||'')}"></div>
+    <div style="grid-column:1/-1"><label><input type="checkbox" id="cf_active" ${c.active!==false?'checked':''} style="width:auto"> 사용 중 (끄면 운행 입력 목록에 안 나옴)</label></div>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="saveClient(${id?`'${esc(id)}'`:'null'})">저장</button></div>`);
+  setTimeout(()=>{ const el=$('#cf_name'); el&&el.focus() },50);
+}
+function saveClient(id){
+  const g=k=>($('#cf_'+k).value||'').trim();
+  const d={name:g('name'),hq:g('hq'),bizNo:g('bizNo'),ceo:g('ceo'),manager:g('manager'),phone:g('phone'),pay:g('pay'),memo:g('memo'),active:$('#cf_active').checked};
+  if(!d.name){ toast('거래처명을 입력하세요'); return }
+  if(clientsDb.some(x=>x.id!==id && x.name===d.name)){ toast('같은 이름의 거래처가 이미 있습니다'); return }
+  if(id){ const c=clientsDb.find(x=>x.id===id); const old=c.name; Object.assign(c,d);
+    if(old!==d.name){ renameClient(old,d.name); toast(`"${old}" → "${d.name}" 이름을 단가표, 운행일보에 함께 바꿨습니다`) } else toast('수정했습니다') }
+  else { clientsDb.push({id:'c'+Date.now(), ...d}); toast(`거래처 "${d.name}" 등록`) }
+  saveClients(); closeModal(); const cb=window._clientCb; window._clientCb=null; render(); if(cb) cb(d.name);
+}
+function renameClient(o,n){
+  clientRename[o]=n; Object.keys(clientRename).forEach(k=>{ if(clientRename[k]===o) clientRename[k]=n }); LS.set('clientRename',clientRename);
+  rates.forEach(r=>{ if(r.client===o) r.client=n }); LS.set('rates',rates);
+  [baseTrips,addedTrips,draft].forEach(a=>a.forEach(t=>{ if(t.client===o) t.client=n })); LS.set('added',addedTrips); saveDraft();
+}
+function delClient(id){
+  const c=clientsDb.find(x=>x.id===id); const n=[...baseTrips,...addedTrips].filter(t=>t.client===c.name).length, rn=liveRates().filter(r=>r.client===c.name).length;
+  if(n||rn){ if(confirm(`"${c.name}"은(는) 운행 ${n}건, 단가 ${rn}개에 쓰였습니다. 삭제하면 기록이 끊기므로 '사용 중지'로 바꿀까요?`)){ c.active=false; saveClients(); render() } return }
+  if(confirm(`"${c.name}" 거래처를 삭제할까요?`)){ clientsDb=clientsDb.filter(x=>x.id!==id); saveClients(); render() }
 }
 
 // 거래처 매출/미수
