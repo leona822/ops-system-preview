@@ -230,7 +230,8 @@ const SHARED_KEYS = ['rates','vehicles','clients','materials','added','vendors',
 const LSP = 'dkerp11_' + (SRV ? SRV.me.username + '_' : '');
 const LS = { get(k,d){ if(SRV && SHARED_KEYS.includes(k)){ const v=SRV.state[k]; return v===undefined||v===null?d:v }
                try{ const v=localStorage.getItem(LSP+k); return v?JSON.parse(v):d }catch(e){ return d } },
-             set(k,v){ if(SRV && SHARED_KEYS.includes(k)){ if(typeof srvQueue==='function') srvQueue(); return }
+             set(k,v){ if(SHARED_KEYS.includes(k) && typeof undoQueue==='function') undoQueue();
+               if(SRV && SHARED_KEYS.includes(k)){ if(typeof srvQueue==='function') srvQueue(); return }
                try{ localStorage.setItem(LSP+k, JSON.stringify(v)) }catch(e){} } };
 const won = n => Math.round(n||0).toLocaleString('ko-KR');
 const num = (n,d=2) => (+n||0).toLocaleString('ko-KR',{maximumFractionDigits:d});
@@ -626,7 +627,7 @@ pages.trips = rows => {
   </div>
   <div class="filters mt">
     <input placeholder="전체 검색 (차량, 거래처, 상하차지, 품명)" value="${esc(tf.q)}" oninput="tf.q=this.value;rerenderSoon()" style="width:260px">
-    <span class="muted">${list.length}건${list.length>400?' (앞 400건 표시)':''} / 머리글 ▾ 로 거르고 정렬 / 칸을 드래그해 여러 칸 한 번에 수정</span>
+    <span class="muted">${list.length}건${list.length>400?' (앞 400건 표시)':''} / 머리글 ▾ 로 거르고 정렬 / 칸을 드래그해 여러 칸 한 번에 수정 / Ctrl+Z 되돌리기</span>
     <span style="flex:1"></span>
     <button class="btn sm" onclick="go('query')">합계로 보기 (운행 조회)</button>
     ${selected.size?`<button class="btn sm" onclick="selected.clear();render()">선택 해제</button>`:''}
@@ -1036,6 +1037,51 @@ function dxfOpen(e,tbl,c){
     if(!q.value.trim()&&pick.length===vals.length) delete st.col[c]; else st.col[c]=pick; save() };
   q.onkeydown=ev=>{ if(ev.key==='Enter') pop.querySelector('[data-x="ok"]').click(); if(ev.key==='Escape') xfClose() };
 }
+
+// ----- 되돌리기 (Ctrl+Z) / 다시 실행 (Ctrl+Shift+Z, Ctrl+Y) -----
+var uSnap=null, uTimer=null, uStack=[], rStack=[];
+const UC={
+  trips:{get:()=>[...baseTrips,...addedTrips]},
+  rates:{get:()=>rates, set:v=>{rates=v}},
+  vehicles:{get:()=>vehicles, set:v=>{vehicles=v}},
+  clients:{get:()=>clientsDb, set:v=>{clientsDb=v}},
+  materials:{get:()=>materials, set:v=>{materials=v}} };
+const UKV={ vendors:{get:()=>vendors,set:v=>{vendors=v}}, clientRename:{get:()=>clientRename,set:v=>{clientRename=v}}, cars:{get:()=>carTypes,set:v=>{carTypes=v}} };
+const U_LABEL={trips:'운행',rates:'단가',vehicles:'차량',clients:'거래처',materials:'자재 매입'};
+function uTake(){ const s={}; for(const k in UC) s[k]=new Map(UC[k].get().map(x=>[String(x.id),JSON.stringify(x)])); s.kv={}; for(const k in UKV) s.kv[k]=JSON.stringify(UKV[k].get()); return s }
+function uDiff(){ const ch=[];
+  for(const k in UC){ const old=uSnap[k], seen=new Set();
+    UC[k].get().forEach(x=>{ const id=String(x.id), j=JSON.stringify(x); seen.add(id); if(old.get(id)!==j) ch.push({coll:k,id,before:old.has(id)?old.get(id):null,after:j}) });
+    old.forEach((j,id)=>{ if(!seen.has(id)) ch.push({coll:k,id,before:j,after:null}) }) }
+  for(const k in UKV){ const j=JSON.stringify(UKV[k].get()); if(uSnap.kv[k]!==j) ch.push({coll:'kv',id:k,before:uSnap.kv[k],after:j}) }
+  return ch }
+function undoQueue(){ if(!uSnap) return; clearTimeout(uTimer); uTimer=setTimeout(undoRecord,0) }
+function undoRecord(){ if(!uSnap) return; clearTimeout(uTimer); const ch=uDiff(); if(!ch.length) return; uStack.push(ch); if(uStack.length>50) uStack.shift(); rStack=[]; uSnap=uTake() }
+function uDesc(ch){ const by={}; ch.forEach(c=>{ if(c.coll==='kv') return; const a=c.before===null?'추가':c.after===null?'삭제':'수정'; const k=U_LABEL[c.coll]+' '+a; by[k]=(by[k]||0)+1 });
+  return Object.entries(by).map(([k,n])=>`${k} ${n}건`).join(', ')||'설정 변경' }
+function uApply(ch, dir){ // dir: 'before' 되돌리기, 'after' 다시 실행
+  const baseIds=[];
+  ch.forEach(c=>{ const val=c[dir]===null?null:JSON.parse(c[dir]);
+    if(c.coll==='kv'){ UKV[c.id].set(val); return }
+    if(c.coll==='trips'){
+      const ib=baseTrips.findIndex(t=>String(t.id)===c.id), ia=addedTrips.findIndex(t=>String(t.id)===c.id);
+      if(val===null){ if(ia>=0) addedTrips.splice(ia,1); if(ib>=0) baseTrips.splice(ib,1); return }
+      if(ib>=0){ baseTrips[ib]=val; baseIds.push(c.id) } else if(ia>=0) addedTrips[ia]=val; else (val.src==='직접입력'?addedTrips:baseTrips).push(val);
+      if(val.src!=='직접입력') baseIds.push(c.id); return }
+    const arr=UC[c.coll].get(), i=arr.findIndex(x=>String(x.id)===c.id);
+    if(val===null){ if(i>=0) UC[c.coll].set(arr.filter((_,k)=>k!==i)) } else if(i>=0) arr[i]=val; else arr.push(val) });
+  if(!SRV) baseIds.forEach(id=>{ const t=baseTrips.find(x=>String(x.id)===id); if(t){ tripOv[id]=Object.fromEntries(TRIP_FIELDS.map(k=>[k,t[k]])); delete carryOv[id] } });
+  uSnap=uTake();
+  LS.set('tripOv',tripOv); LS.set('carryOv',carryOv); LS.set('added',addedTrips); LS.set('rates',rates); LS.set('vehicles',vehicles); LS.set('clients',clientsDb); LS.set('materials',materials);
+  LS.set('vendors',vendors); LS.set('clientRename',clientRename); LS.set('cars',carTypes);
+  lastRange=null; if(typeof rsClear==='function') rsClear(); closeModal(); render() }
+function doUndo(){ undoRecord(); const ch=uStack.pop(); if(!ch){ toast('되돌릴 작업이 없습니다'); return } uApply(ch,'before'); rStack.push(ch); toast(`되돌렸습니다: ${uDesc(ch)} (다시 실행 Ctrl+Shift+Z)`) }
+function doRedo(){ const ch=rStack.pop(); if(!ch){ toast('다시 실행할 작업이 없습니다'); return } uApply(ch,'after'); uStack.push(ch); toast(`다시 실행했습니다: ${uDesc(ch)}`) }
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey) return; const k=e.key.toLowerCase(); if(k!=='z'&&k!=='y') return;
+  const a=document.activeElement; if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable)) return; // 입력 칸 안에서는 글자 되돌리기
+  if($('#modalBg').classList.contains('on')) return;
+  e.preventDefault(); if(k==='y'||(k==='z'&&e.shiftKey)) doRedo(); else doUndo() });
 
 // ----- 차량 자동완성 -----
 let ac={el:null,i:-1,items:[],hi:0,typed:false};
@@ -1620,6 +1666,7 @@ if(SRV){
   window.addEventListener('beforeunload',e=>{ if(srvPending||srvBusy){ e.preventDefault(); e.returnValue='' } });
   if(SRV.me.must_change) setTimeout(()=>changePw(true),300);
 } else document.querySelectorAll('.srv-only').forEach(a=>a.remove());
+uSnap=uTake();
 go('dash');
 </script>
 </body>
