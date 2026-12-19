@@ -134,7 +134,7 @@ tr.sel td{background:#eef4fb}
 <aside>
   <div class="logo">업무관리시스템<small>시안 v0.1 / 2026년 12월 자료</small></div>
   <div class="corp" id="corpSel">
-    <button data-c="전체" class="on">전체</button><button data-c="덕포">덕포</button><button data-c="경일산업">경일</button>
+    <button data-c="전체" class="on">전체</button><button data-c="덕포">덕포</button><button data-c="경일산업">경일</button><button data-c="개인">개인</button>
   </div>
   <nav id="nav">
     <div class="sec">물류</div>
@@ -205,8 +205,8 @@ function calc(t){
   const qty = t.cap*t.cnt;
   const supply = qty*t.sell;
   const amt = qty*t.buy;
-  const type = carTypes[t.car]||'지입';
-  const feeRate = type==='용차'?0:t.fee;
+  const type = t.corp==='개인' ? '개인' : (carTypes[t.car]||'지입');
+  const feeRate = type==='용차'?0:t.fee; // 개인 차량은 입력한 수수료율(기본 0%) 사용
   const feeAmt = amt*feeRate/100;
   return {qty, supply, amt, feeRate, feeAmt, pay:amt-feeAmt, margin:supply-(amt-feeAmt), basis:t.cap===1?'탕':'톤', type};
 }
@@ -216,7 +216,7 @@ function flags(t){
   else{
     if(r.sell!==t.sell) f.push(['warn',`매출단가 ${won(t.sell)} (단가표 ${won(r.sell)})`]);
     if(r.buy!==t.buy) f.push(['warn',`운반단가 ${won(t.buy)} (단가표 ${won(r.buy)})`]);
-    if(r.fee!==t.fee) f.push(['warn',`수수료 ${t.fee}% (단가표 ${r.fee}%)`]);
+    if(r.fee!==t.fee && t.corp!=='개인') f.push(['warn',`수수료 ${t.fee}% (단가표 ${r.fee}%)`]);
   }
   if(t.date.slice(0,7)!==MONTH) f.push(['info',`전월 운행 ${t.date.slice(5)} ${t.note||''}`.trim()]);
   if(/송장/.test(t.note2||'')) f.push(['warn',t.note2]);
@@ -307,7 +307,7 @@ const blankRow = (base={}) => ({date:bulkDate, corp:'덕포', car:'', client:'',
 const routeOf = t => ({client:t.client, load:t.load, unload:t.unload, item:t.item});
 function rowRate(r){ return (r.client&&r.load&&r.unload&&r.item) ? findRate({...r}) : null }
 function lastTrip(r){ if(!(r.client&&r.load&&r.unload&&r.item)) return null; let best=null; for(const t of [...baseTrips,...addedTrips]) if(t.client===r.client&&t.load===r.load&&t.unload===r.unload&&t.item===r.item&&(!best||t.date>=best.date)) best=t; return best }
-function fillRate(r, keepCap){ const x=rowRate(r); if(x){ if(!keepCap||!(+r.cap)) r.cap=x.cap; r.sell=x.sell; r.buy=x.buy; r.fee=x.fee; return x }
+function fillRate(r, keepCap){ const x=rowRate(r); if(x){ if(!keepCap||!(+r.cap)) r.cap=x.cap; r.sell=x.sell; r.buy=x.buy; r.fee=r.corp==='개인'?0:x.fee; return x }
   const t=lastTrip(r); if(t){ if(!(+r.cap)) r.cap=t.cap; r.sell=t.sell; r.buy=t.buy; r.fee=t.fee } else if(r.fee==='') r.fee=7; return null }
 function isDup(r){ return [...baseTrips,...addedTrips].some(t=>t.date===r.date&&t.car===String(r.car).trim()&&t.client===r.client&&t.load===r.load&&t.unload===r.unload&&t.item===r.item&&t.cap===+r.cap&&t.cnt===+r.cnt) }
 function rowStatus(r){
@@ -317,7 +317,7 @@ function rowStatus(r){
   if(!x && !(+r.sell)) return ['mute','단가 입력 (단가표 없음)'];
   if(isDup(r)) return ['bad','같은 운행 이미 있음'];
   if(!x){ const t=lastTrip(r); return t&&t.sell===+r.sell&&t.buy===+r.buy ? ['warn',`최근 운행 단가 (${t.date.slice(5)}), 단가표 미등록`] : ['warn','단가표 없음, 직접 입력'] }
-  if(x.sell!==+r.sell||x.buy!==+r.buy||x.fee!==+r.fee) return ['warn','단가 직접 수정'];
+  if(x.sell!==+r.sell||x.buy!==+r.buy||(r.corp!=='개인'&&x.fee!==+r.fee)) return ['warn','단가 직접 수정'];
   return ['ok','단가 자동'];
 }
 function recentRoutes(n=10){
@@ -340,8 +340,8 @@ function parsePaste(text){
     const c=(line.includes('\t')?line.split('\t'):line.split(/\s*,\s*|\s+/)).map(s=>s.trim());
     if(c.includes('매출처')||c.includes('차번')||c.includes('상차지')) return; // 머리글
     let r;
-    if(/^(덕포|경일산업|경일)$/.test(c[0])){ // 기존 엑셀 일보 열 순서 그대로
-      r=blankRow({corp:c[0].startsWith('경일')?'경일산업':'덕포', client:c[1], date:normDate(c[2])||bulkDate, car:c[3], load:c[4], unload:c[5], item:c[6], cap:nval(c[7]), cnt:nval(c[8])||1, sell:nval(c[10]), buy:nval(c[12])});
+    if(/^(덕포|경일산업|경일|개인)$/.test(c[0])){ // 기존 엑셀 일보 열 순서 그대로
+      r=blankRow({corp:c[0].startsWith('경일')?'경일산업':c[0]==='개인'?'개인':'덕포', client:c[1], date:normDate(c[2])||bulkDate, car:c[3], load:c[4], unload:c[5], item:c[6], cap:nval(c[7]), cnt:nval(c[8])||1, sell:nval(c[10]), buy:nval(c[12])});
     } else if(normDate(c[0]) && c.length>=7 && !/^\d{4}$/.test(c[0])){ // 일자 차번 거래처 상차지 하차지 품명 적재 대수
       r=blankRow({date:normDate(c[0]), car:c[1], client:c[2], load:c[3], unload:c[4], item:c[5], cap:nval(c[6]), cnt:nval(c[7])||1});
     } else { // 차번 거래처 상차지 하차지 품명 적재 대수
@@ -411,8 +411,8 @@ pages.trips = rows => {
     <button class="btn sm ${selected.size?'pri':''}" onclick="copySelected()" ${selected.size?'':'disabled'}>선택 ${selected.size}건 입력표로 복사</button>
     ${lastBatch.length?`<button class="btn sm" onclick="undoBatch()">방금 추가한 ${lastBatch.length}건 취소</button>`:''}
   </div>
-  <div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" onchange="toggleAll(this.checked)" ${shown.length&&shown.every(r=>selected.has(r.id))?'checked':''}></th><th>일자</th><th>법인</th><th>차번</th><th>구분</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">적재</th><th class="n">대수</th><th class="n">수량</th><th>기준</th><th class="n">매출단가</th><th class="n">공급가액</th><th class="n">운반단가</th><th class="n">운반비</th><th class="n">관리비</th><th class="n">차주지급</th><th>확인</th><th></th></tr></thead>
-  <tbody>${shown.map(r=>`<tr class="${selected.has(r.id)?'sel':''}"><td><input type="checkbox" ${selected.has(r.id)?'checked':''} onchange="toggleSel('${r.id}',this.checked)"></td><td>${r.date.slice(5)}</td><td>${r.corp}</td><td>${r.car}</td><td><span class="tag ${r.type==='용차'?'t-warn':'t-mute'}">${r.type}</span></td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td>
+  <div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" onchange="toggleAll(this.checked)" ${shown.length&&shown.every(r=>selected.has(r.id))?'checked':''}></th><th>일자</th><th>소속</th><th>차번</th><th>구분</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">적재</th><th class="n">대수</th><th class="n">수량</th><th>기준</th><th class="n">매출단가</th><th class="n">공급가액</th><th class="n">운반단가</th><th class="n">운반비</th><th class="n">관리비</th><th class="n">차주지급</th><th>확인</th><th></th></tr></thead>
+  <tbody>${shown.map(r=>`<tr class="${selected.has(r.id)?'sel':''}"><td><input type="checkbox" ${selected.has(r.id)?'checked':''} onchange="toggleSel('${r.id}',this.checked)"></td><td>${r.date.slice(5)}</td><td>${r.corp}</td><td>${r.car}</td><td><span class="tag ${r.type==='용차'?'t-warn':r.type==='개인'?'t-info':'t-mute'}">${r.type}</span></td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td>
    <td class="n">${num(r.cap)}</td><td class="n">${r.cnt}</td><td class="n">${num(r.qty)}</td><td>${r.basis}</td><td class="n">${won(r.sell)}</td><td class="n">${won(r.supply)}</td><td class="n">${won(r.buy)}</td><td class="n">${won(r.amt)}</td><td class="n">${won(r.feeAmt)} <span class="muted">${r.feeRate}%</span></td><td class="n">${won(r.pay)}</td>
    <td>${tagHtml(r.flags)}</td><td><button class="btn sm" onclick="copyOne('${r.id}')" title="이 운행을 입력표로 복사">복사</button> ${r.src==='직접입력'?`<button class="btn sm" onclick="delTrip('${r.id}')">삭제</button>`:`<span class="muted" title="원본 엑셀 행">#${r.row}</span>`}</td></tr>`).join('')}</tbody>
   <tfoot><tr><td colspan="11">합계 ${list.length}건</td><td class="n">${num(sum(list,'qty'))}</td><td></td><td></td><td class="n">${won(sum(list,'supply'))}</td><td></td><td class="n">${won(sum(list,'amt'))}</td><td class="n">${won(sum(list,'feeAmt'))}</td><td class="n">${won(sum(list,'pay'))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
@@ -420,7 +420,7 @@ pages.trips = rows => {
 let _rt; function rerenderSoon(){ clearTimeout(_rt); _rt=setTimeout(()=>{ const a=document.activeElement; const pos=a&&a.selectionStart; render(); const i=document.querySelector('.filters input'); if(i){i.focus(); try{i.setSelectionRange(pos,pos)}catch(e){}} },250) }
 
 // ----- 입력표 -----
-const GCOLS=[['date','일자',128,'date'],['corp','법인',74,'sel'],['car','차번',66,'text','dlCar'],['client','거래처',128,'text','dlClient'],['load','상차지',92,'text','dlLoad'],['unload','하차지',112,'text','dlUnload'],['item','품명',92,'text','dlItem'],
+const GCOLS=[['date','일자',128,'date'],['corp','소속',82,'sel'],['car','차번',66,'text','dlCar'],['client','거래처',128,'text','dlClient'],['load','상차지',92,'text','dlLoad'],['unload','하차지',112,'text','dlUnload'],['item','품명',92,'text','dlItem'],
   ['cap','적재',64,'number'],['cnt','대수',46,'number'],['sell','매출단가',76,'number'],['buy','운반단가',76,'number'],['fee','수수료%',50,'number']];
 function gridHtml(){
   if(!draft.length) return `<div class="empty">입력표가 비어 있습니다. <button class="btn sm" onclick="addRow()">빈 행 추가</button> 위의 자주 쓴 노선을 누르거나, 아래 표에서 운행을 골라 <b>복사</b>해도 됩니다.</div>`;
@@ -429,14 +429,14 @@ function gridHtml(){
 function rowHtml(r,i){
   const st=rowStatus(r), q=(+r.cap||0)*(+r.cnt||0);
   return `<tr data-i="${i}"><td class="muted">${i+1}</td>${GCOLS.map(([k,,w,t,dl])=> t==='sel'
-    ? `<td><select class="gi" data-i="${i}" data-k="${k}" style="width:${w}px"><option ${r.corp==='덕포'?'selected':''}>덕포</option><option ${r.corp==='경일산업'?'selected':''}>경일산업</option></select></td>`
+    ? `<td><select class="gi" data-i="${i}" data-k="${k}" style="width:${w}px"><option ${r.corp==='덕포'?'selected':''}>덕포</option><option ${r.corp==='경일산업'?'selected':''}>경일산업</option><option ${r.corp==='개인'?'selected':''}>개인</option></select></td>`
     : `<td><input class="gi" data-i="${i}" data-k="${k}" type="${t}" ${dl?`list="${dl}"`:''} ${t==='number'?'step="any"':''} value="${esc(r[k])}" style="width:${w}px" autocomplete="off"></td>`).join('')}
     <td class="n" data-v="sup">${won(q*(+r.sell||0))}</td><td class="n" data-v="amt">${won(q*(+r.buy||0))}</td><td data-v="st"><span class="tag t-${st[0]}">${st[1]}</span></td>
     <td><button class="btn sm" data-act="dup" data-i="${i}" title="이 행 복사">복사</button> <button class="btn sm" data-act="del" data-i="${i}" title="행 삭제">×</button></td></tr>`;
 }
 function refreshRow(i){
   const tr=document.querySelector(`#gridBox tr[data-i="${i}"]`); if(!tr) return; const r=draft[i], st=rowStatus(r), q=(+r.cap||0)*(+r.cnt||0);
-  ['cap','sell','buy','fee'].forEach(k=>{const el=tr.querySelector(`[data-k="${k}"]`); if(el && document.activeElement!==el) el.value=r[k]});
+  ['corp','cap','sell','buy','fee'].forEach(k=>{const el=tr.querySelector(`[data-k="${k}"]`); if(el && document.activeElement!==el) el.value=r[k]});
   tr.querySelector('[data-v="sup"]').textContent=won(q*(+r.sell||0)); tr.querySelector('[data-v="amt"]').textContent=won(q*(+r.buy||0));
   tr.querySelector('[data-v="st"]').innerHTML=`<span class="tag t-${st[0]}">${st[1]}</span>`;
   gridSum();
@@ -500,7 +500,10 @@ pages.trips_after = () => {
   box.addEventListener('input',e=>{ const el=e.target; if(!el.classList.contains('gi')) return; const i=+el.dataset.i, k=el.dataset.k; draft[i][k]=el.value; saveDraft();
     if(['cap','cnt','sell','buy','fee','car'].includes(k)) refreshRow(i) });
   box.addEventListener('change',e=>{ const el=e.target; if(!el.classList.contains('gi')) return; const i=+el.dataset.i, k=el.dataset.k; draft[i][k]=el.value;
-    if(ROUTE.includes(k)||k==='date') fillRate(draft[i], k==='date'); saveDraft(); refreshRow(i) });
+    const r=draft[i];
+    if(k==='car' && carTypes[String(r.car).trim()]==='개인' && r.corp!=='개인'){ r.corp='개인'; r.fee=0; toast(r.car+' 차량은 개인 차량으로 등록되어 있어 소속을 개인으로 바꿨습니다') }
+    if(k==='corp'){ if(r.corp==='개인') r.fee=0; else fillRate(r,true) }
+    if(ROUTE.includes(k)||k==='date') fillRate(r, k==='date'); saveDraft(); refreshRow(i) });
   box.addEventListener('focusin',e=>{ const el=e.target; if(!el.classList||!el.classList.contains('gi')) return; const r=draft[+el.dataset.i], k=el.dataset.k;
     const live=rates.filter(x=>!x.end); const trips=[...baseTrips,...addedTrips]; let vals=null;
     if(k==='load') vals=[...live.filter(x=>x.client===r.client).map(x=>x.load), ...trips.filter(t=>t.client===r.client).map(t=>t.load)];
@@ -583,11 +586,11 @@ function saveRate(id){
 
 // 차량 정산
 pages.cars = rows => {
-  const m=[...groupBy(rows,'car').entries()].map(([car,v])=>({car,type:carTypes[car]||'지입',n:v.length,qty:sum(v,'qty'),amt:sum(v,'amt'),fee:sum(v,'feeAmt'),pay:sum(v,'pay'),rates:[...new Set(v.map(x=>x.feeRate))].sort().join(', ')})).sort((a,b)=>b.amt-a.amt);
-  return header('차량 정산', `차량 ${m.length}대 (지입 ${m.filter(x=>x.type==='지입').length} / 용차 ${m.filter(x=>x.type==='용차').length}). 구분을 바꾸면 관리비가 바로 다시 계산됩니다. 행을 누르면 차주 정산서가 열립니다.`,
+  const m=[...groupBy(rows,'car').entries()].map(([car,v])=>({car,type:carTypes[car]||(v.every(x=>x.corp==='개인')?'개인':'지입'),n:v.length,qty:sum(v,'qty'),amt:sum(v,'amt'),fee:sum(v,'feeAmt'),pay:sum(v,'pay'),rates:[...new Set(v.map(x=>x.feeRate))].sort().join(', ')})).sort((a,b)=>b.amt-a.amt);
+  return header('차량 정산', `차량 ${m.length}대 (지입 ${m.filter(x=>x.type==='지입').length} / 용차 ${m.filter(x=>x.type==='용차').length} / 개인 ${m.filter(x=>x.type==='개인').length}). 구분을 바꾸면 관리비가 바로 다시 계산됩니다. 개인으로 지정한 차량은 입력표에서 차번을 넣으면 소속이 자동으로 개인이 됩니다. 행을 누르면 차주 정산서가 열립니다.`,
     `<button class="btn" onclick="downloadCSV('차량정산_2612.csv',['차번','구분','운행','수량','운반비','관리비','차주지급'],[...groupBy(enriched(),'car').entries()].map(([c,v])=>[c,carTypes[c]||'지입',v.length,sum(v,'qty'),Math.round(sum(v,'amt')),Math.round(sum(v,'feeAmt')),Math.round(sum(v,'pay'))]))">CSV 내보내기</button>`)+
   `<div class="tbl-wrap"><table><thead><tr><th>차번</th><th>구분</th><th class="n">운행 건수</th><th class="n">수량</th><th class="n">운반비 (매출액)</th><th>적용 수수료율</th><th class="n">관리비</th><th class="n">차주 지급액</th><th></th></tr></thead><tbody>
-  ${m.map(x=>`<tr class="click" onclick="carStmt('${x.car}')"><td><b>${x.car}</b></td><td onclick="event.stopPropagation()"><select onchange="carTypes['${x.car}']=this.value;LS.set('cars',carTypes);render()"><option ${x.type==='지입'?'selected':''}>지입</option><option ${x.type==='용차'?'selected':''}>용차</option></select></td>
+  ${m.map(x=>`<tr class="click" onclick="carStmt('${x.car}')"><td><b>${x.car}</b></td><td onclick="event.stopPropagation()"><select onchange="carTypes['${x.car}']=this.value;LS.set('cars',carTypes);render()"><option ${x.type==='지입'?'selected':''}>지입</option><option ${x.type==='용차'?'selected':''}>용차</option><option ${x.type==='개인'?'selected':''}>개인</option></select></td>
    <td class="n">${x.n}</td><td class="n">${num(x.qty)}</td><td class="n">${won(x.amt)}</td><td>${x.rates}%</td><td class="n">${won(x.fee)}</td><td class="n"><b>${won(x.pay)}</b></td><td><span class="btn sm">정산서</span></td></tr>`).join('')}
   </tbody><tfoot><tr><td colspan="2">합계</td><td class="n">${sum(m,'n')}</td><td class="n">${num(sum(m,'qty'))}</td><td class="n">${won(sum(m,'amt'))}</td><td></td><td class="n">${won(sum(m,'fee'))}</td><td class="n">${won(sum(m,'pay'))}</td><td></td></tr></tfoot></table></div>
   <p class="note mt">지입차 관리비는 현재 엑셀과 동일하게 "운반비 × 수수료율"로 계산합니다. 협의 문서의 확인 사항대로 유류비 등 공제 후 금액 기준이라면 공제 항목만 추가하면 됩니다. 용차는 조정 단가를 단가표에 따로 두고 관리비를 0으로 처리합니다.</p>`;
@@ -607,7 +610,7 @@ pages.clients = rows => {
   const m=[...groupBy(rows,'client').entries()].map(([c,v])=>{const s=sum(v,'supply'); const dep=SAMPLE_DEPOSITS[c]||0; return {c,n:v.length,s,vat:s*0.1,tot:s*1.1,dep,ar:s*1.1-dep}}).sort((a,b)=>b.s-a.s);
   return header('거래처 매출/미수', '거래처별 12월 매출(세금계산서 발행 기준)과 입금, 미수금. 행을 누르면 거래처원장이 열립니다.',
     `<button class="btn" onclick="downloadCSV('거래처매출_2612.csv',['거래처','건수','공급가액','부가세','합계','입금(예시)','미수'],[...groupBy(enriched(),'client').entries()].map(([c,v])=>{const s=sum(v,'supply');return [c,v.length,Math.round(s),Math.round(s*.1),Math.round(s*1.1),SAMPLE_DEPOSITS[c]||0,Math.round(s*1.1-(SAMPLE_DEPOSITS[c]||0))]}))">CSV 내보내기</button>`)+
-  `<div class="tbl-wrap"><table><thead><tr><th>거래처</th><th>법인</th><th class="n">운행</th><th class="n">공급가액</th><th class="n">부가세</th><th class="n">합계</th><th class="n">입금 <span class="tag t-mute">예시</span></th><th class="n">미수금</th><th>세금계산서</th></tr></thead><tbody>
+  `<div class="tbl-wrap"><table><thead><tr><th>거래처</th><th>소속</th><th class="n">운행</th><th class="n">공급가액</th><th class="n">부가세</th><th class="n">합계</th><th class="n">입금 <span class="tag t-mute">예시</span></th><th class="n">미수금</th><th>세금계산서</th></tr></thead><tbody>
   ${m.map(x=>`<tr class="click" onclick="ledger('${esc(x.c)}')"><td><b>${esc(x.c)}</b></td><td>덕포</td><td class="n">${x.n}</td><td class="n">${won(x.s)}</td><td class="n">${won(x.vat)}</td><td class="n">${won(x.tot)}</td><td class="n">${won(x.dep)}</td><td class="n"><b style="color:${x.ar>0?'var(--bad)':'var(--ok)'}">${won(x.ar)}</b></td><td><span class="tag t-warn">발행 대기</span></td></tr>`).join('')}
   </tbody><tfoot><tr><td colspan="2">합계</td><td class="n">${sum(m,'n')}</td><td class="n">${won(sum(m,'s'))}</td><td class="n">${won(sum(m,'vat'))}</td><td class="n">${won(sum(m,'tot'))}</td><td class="n">${won(sum(m,'dep'))}</td><td class="n">${won(sum(m,'ar'))}</td><td></td></tr></tfoot></table></div>
   <p class="note mt">입금액은 화면 확인용 예시 숫자입니다. 은행 자료(경일일보 연계 파일)를 받으면 실제 입금으로 바뀌고, 세무사랑 거래처원장 잔액과 대조합니다.</p>`;
@@ -674,7 +677,7 @@ pages.close = rows => {
   const X={rows:549, qty:16817.36, supply:169570220.70000002, amt:149269520.70000002, fee:9891551.889, pay:139377968.81100002};
   const base=baseTrips.map(t=>({...t,...calc(t)}));
   const cmp=[['운행 건수',X.rows,base.length,0],['수량 합계',X.qty,sum(base,'qty'),2],['공급가액',X.supply,sum(base,'supply'),0],['운반비 (금액)',X.amt,sum(base,'amt'),0],['관리비용',X.fee,sum(base,'feeAmt'),0],['차주 지급 (N−O)',X.pay,sum(base,'pay'),0]];
-  const corps=['덕포','경일산업'].map(c=>{const v=[...baseTrips,...addedTrips].filter(t=>t.corp===c).map(t=>({...t,...calc(t)})); return [c,v.length,sum(v,'supply'),sum(v,'amt'),sum(v,'feeAmt')]});
+  const corps=['덕포','경일산업','개인'].map(c=>{const v=[...baseTrips,...addedTrips].filter(t=>t.corp===c).map(t=>({...t,...calc(t)})); return [c,v.length,sum(v,'supply'),sum(v,'amt'),sum(v,'feeAmt')]});
   return header('월 마감', '2026년 12월 마감 요약. 기존 엑셀 합계와 시스템 계산을 나란히 대조하고, 세무사랑에 올릴 전표 자료를 내려받습니다.',
     `<button class="btn" onclick="exportTax()">세무사랑 전표 CSV</button><button class="btn pri" onclick="window.print()">마감표 인쇄</button>`)+
   `<div class="grid c2">
@@ -684,10 +687,10 @@ pages.close = rows => {
       </tbody></table>
       <p class="muted" style="font-size:12.5px;margin:10px 0 0">엑셀 관리비 9,891,551.889원처럼 원 미만이 생깁니다. 원 단위 절사/반올림 기준을 정하면 시스템에 고정합니다.</p>
     </div>
-    <div class="card"><h3>법인별 집계 <small>실제 거래 귀속 기준</small></h3>
-      <table><thead><tr><th>법인</th><th class="n">운행</th><th class="n">매출</th><th class="n">운반비</th><th class="n">관리비</th></tr></thead><tbody>
+    <div class="card"><h3>소속별 집계 <small>실제 거래 귀속 기준</small></h3>
+      <table><thead><tr><th>소속</th><th class="n">운행</th><th class="n">매출</th><th class="n">운반비</th><th class="n">관리비</th></tr></thead><tbody>
       ${corps.map(([c,n,s,a,f])=>`<tr><td>${c}</td><td class="n">${n}</td><td class="n">${won(s)}</td><td class="n">${won(a)}</td><td class="n">${won(f)}</td></tr>`).join('')}</tbody></table>
-      <p class="muted" style="font-size:12.5px;margin:10px 0 0">현재 일보는 매입처가 모두 덕포입니다. 경일산업 운행은 입력 시 법인을 골라 구분하며, 비율로 자동 배정하지 않습니다.</p>
+      <p class="muted" style="font-size:12.5px;margin:10px 0 0">현재 일보는 매입처가 모두 덕포입니다. 경일산업 운행과 개인 차량 운행은 입력할 때 소속을 골라 구분하며, 비율로 자동 배정하지 않습니다.</p>
     </div>
   </div>
   <div class="card mt"><h3>12월 마감 요약 <small>${corp==='전체'?'전체 법인':corp}</small></h3>
