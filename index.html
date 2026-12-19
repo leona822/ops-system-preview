@@ -610,7 +610,7 @@ pages.trips = rows => {
         <div style="display:flex;gap:8px"><button class="btn" onclick="if(confirm('입력표를 비울까요?')){draft=[];saveDraft();render()}">입력표 비우기</button><button class="btn pri" onclick="commitDraft()">운행일보에 모두 추가</button></div></div>
       <p class="muted hint">Enter: 오른쪽 칸으로 / Shift+Enter: 왼쪽 칸으로 / 줄 끝에서 Enter: 다음 행 첫 칸 / 새 행은 [+ 행 추가] 버튼 (위 행을 복사하고 차번만 비움) / 엑셀에서 복사한 여러 줄을 표 안에 바로 붙여넣을 수 있습니다.</p>`
     : entryTab==='paste'?`
-      <textarea id="pasteBox" placeholder="엑셀 일보에서 행을 복사해 그대로 붙여넣으세요.&#10;&#10;지원 형식&#10;1) 기존 엑셀 일보 열 순서: 덕포  에스피  2026-12-16  7440  현대  천안입장  수재슬래그  28.4  1 ...&#10;2) 일자 차번 거래처 상차지 하차지 품명 적재 대수: 12/17 7440 에스피 현대 천안입장 수재슬래그 28.4 1&#10;3) 차번 거래처 상차지 하차지 품명 적재 대수 (일자는 기준 일자)"></textarea>
+      <textarea id="pasteBox" placeholder="엑셀 일보에서 행을 복사해 그대로 붙여넣으세요.&#10;&#10;지원 형식&#10;1) 기존 엑셀 일보 열 순서: 덕포  가나건설  2026-12-16  7440  현대  다라공장  수재슬래그  28.4  1 ...&#10;2) 일자 차번 거래처 상차지 하차지 품명 적재 대수: 12/17 7440 가나건설 현대 다라공장 수재슬래그 28.4 1&#10;3) 차번 거래처 상차지 하차지 품명 적재 대수 (일자는 기준 일자)"></textarea>
       <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap">
         <span class="muted" style="font-size:12.5px">단가가 비어 있으면 단가표, 없으면 같은 노선의 최근 운행 단가로 자동으로 채웁니다. 가져온 뒤 입력표에서 확인하고 추가합니다.</span>
         <button class="btn pri" onclick="pasteToGrid()">입력표로 가져오기</button></div>`
@@ -803,9 +803,12 @@ function saveTrip(id){
 // ================= 서버 연동 =================
 const ROLE_PERM={ trips:['admin','dispatch','account'], vehicles:['admin','dispatch'], clients:['admin','dispatch','account'], rates:['admin','account'], materials:['admin','account'] };
 const ROLE_DEL={ trips:['admin','dispatch','account'], materials:['admin','account'], vehicles:['admin'], clients:['admin'], rates:['admin'] };
+const HOST=(()=>{ try{ return window.parent!==window && window.parent.__dkApi ? window.parent : null }catch(e){ return null } })();
+function srvReload(){ if(HOST) HOST.__dkReload(); else location.reload() }
 async function api(path, body){
+  if(HOST) return HOST.__dkApi(path, body);
   const r=await fetch(path,{method:body===undefined?'GET':'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-DK':'1'},body:body===undefined?undefined:JSON.stringify(body)});
-  if(r.status===401){ location.href='/login'; throw new Error('로그인이 필요합니다') }
+  if(r.status===401){ if(HOST) HOST.__dkLogout(true); else location.href='/login'; throw new Error('로그인이 필요합니다') }
   let j={}; try{ j=await r.json() }catch(e){}
   if(!r.ok||j.ok===false) throw new Error(j.error||('서버 오류 '+r.status));
   return j;
@@ -833,13 +836,13 @@ async function srvFlush(seed){
   catch(e){ srvFail(e.message) }
   finally{ srvBusy=false }
 }
-function srvFail(msg){ srvSetStatus('저장 실패'); openModal(`<h2>저장하지 못했습니다</h2><p>${esc(msg)}</p><p class="muted">화면을 서버의 최신 내용으로 다시 불러옵니다. 입력표에 있던 내용은 그대로 남습니다.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn pri" onclick="location.reload()">다시 불러오기</button></div>`) }
+function srvFail(msg){ srvSetStatus('저장 실패'); openModal(`<h2>저장하지 못했습니다</h2><p>${esc(msg)}</p><p class="muted">화면을 서버의 최신 내용으로 다시 불러옵니다. 입력표에 있던 내용은 그대로 남습니다.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn pri" onclick="srvReload()">다시 불러오기</button></div>`) }
 function srvSetStatus(t){ const el=$('#srvStat'); if(el) el.textContent=t }
 function isLocked(month){ return !!(SRV && SRV.locks[month] && SRV.locks[month].locked) }
 async function setLock(month, locked){
   const reason=prompt(locked?`${month} 마감을 잠급니다. 메모 (선택)`:`${month} 마감 잠금을 풉니다. 푸는 사유를 적어 주세요`, ''); if(reason===null) return;
   if(!locked && !reason.trim()){ toast('잠금 해제 사유를 적어 주세요'); return }
-  try{ await api('/api/locks',{month,locked,reason}); location.reload() }catch(e){ toast(e.message) }
+  try{ await api('/api/locks',{month,locked,reason}); srvReload() }catch(e){ toast(e.message) }
 }
 function changePw(force){
   openModal(`<h2>${force?'처음 로그인: 비밀번호 바꾸기':'비밀번호 변경'}</h2>${force?'<p class="muted">관리자가 만든 임시 비밀번호입니다. 본인만 아는 비밀번호로 바꿔 주세요.</p>':''}
@@ -849,7 +852,7 @@ function changePw(force){
 }
 async function doChangePw(){ const a=$('#pw0').value,b=$('#pw1').value,c=$('#pw2').value; if(b!==c){ toast('새 비밀번호가 서로 다릅니다'); return }
   try{ await api('/api/password',{old:a,new:b}); toast('비밀번호를 바꿨습니다'); SRV.me.must_change=false; closeModal() }catch(e){ toast(e.message) } }
-async function logout(){ try{ await api('/api/logout',{}) }catch(e){} location.href='/login' }
+async function logout(){ try{ await api('/api/logout',{}) }catch(e){} if(HOST) HOST.__dkLogout(false); else location.href='/login' }
 // 다른 사용자 변경 감지
 async function srvPoll(){ try{ const r=await api('/api/version'); if(r.version>srvVer && !srvPending && !srvBusy){ const b=$('#srvBar'); if(b){ b.style.display='flex' } } }catch(e){} }
 
@@ -1423,7 +1426,7 @@ function clientModal(id, preset, cb){
   openModal(`<h2>${id?'거래처 수정':'거래처 등록'}</h2><p class="muted">${id?'거래처명을 바꾸면 단가표, 운행일보, 자재 매입의 이름도 함께 바뀝니다.':'매출처는 운행 입력의 매출처 칸에, 매입처는 매입처 칸과 자재 매입에 나옵니다.'}</p>
   <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">
     <div style="grid-column:1/-1"><label>구분 *</label><div style="display:flex;gap:18px;padding:4px 0"><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="cf_sales" ${c.sales!==false?'checked':''} style="width:auto"> 매출처 (우리가 운반비, 대금을 받는 곳)</label><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="cf_buy" ${c.buy?'checked':''} style="width:auto"> 매입처 (차량을 받아 쓰거나 자재를 사는 곳)</label></div></div>
-    ${f('name','거래처명 *','예: 에스피')}
+    ${f('name','거래처명 *','예: 가나건설')}
     <div><label>거래 본사 (세금계산서)</label><select id="cf_hq">${HQ.map(h=>`<option ${c.hq===h?'selected':''}>${h}</option>`).join('')}</select></div>
     ${f('bizNo','사업자번호','000-00-00000')}${f('ceo','대표자')}${f('manager','담당자')}${f('phone','연락처')}
     ${f('pay','결제 조건','예: 월말 마감, 익월 말 입금')}
@@ -1658,7 +1661,7 @@ if(SRV){
   if(SRV.me.role!=='admin') document.querySelectorAll('.admin-only').forEach(a=>a.remove());
   document.querySelector('.logo small').textContent='서버 / '+MLABEL+' 자료';
   const bar=document.createElement('div'); bar.id='srvBar'; bar.style.cssText='display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:70;background:#14233a;color:#fff;padding:9px 14px;border-radius:9px;gap:10px;align-items:center;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.2)';
-  bar.innerHTML='다른 사용자가 내용을 바꿨습니다. <button class="btn sm" onclick="location.reload()">최신 내용 불러오기</button>'; document.body.appendChild(bar);
+  bar.innerHTML='다른 사용자가 내용을 바꿨습니다. <button class="btn sm" onclick="srvReload()">최신 내용 불러오기</button>'; document.body.appendChild(bar);
   srvSnap=srvTake();
   window.__dk={get:n=>({baseTrips,addedTrips,rates,vehicles,clientsDb,auRows,usRows,srvBusy,srvVer,srvPending})[n]};
   if(SRV.empty){ if(SRV.me.role==='admin'){ srvFlush(true).then(()=>toast('엑셀 자료를 서버에 처음 등록했습니다')) } else { openModal('<h2>서버가 비어 있습니다</h2><p>관리자가 먼저 로그인해서 초기 자료를 등록해야 합니다.</p>') } }
