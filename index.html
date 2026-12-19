@@ -174,10 +174,10 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 td.pv{cursor:pointer;background:#f4f8fc}
 td.pv:hover{background:var(--brand-soft)}
 .pivot td,.pivot th{padding:6px 7px}
-.xfh{display:inline-block}
-th:has(.xfh){padding-right:17px}
-.xfh .xfb{position:absolute;right:2px;top:50%;transform:translateY(-50%)}
-.xfb{border:1px solid transparent;background:transparent;color:#9aa3ae;border-radius:4px;font-size:11px;line-height:1;padding:3px 4px;cursor:pointer}
+/* 필터 버튼 자리: 글자 상자 오른쪽에 20px 를 비워 두고 버튼은 그 자리에 고정 (표 여백 설정과 상관없이 겹치지 않음) */
+.xfh{display:block;padding-right:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xfh .xfb{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+.xfb{border:1px solid transparent;background:transparent;color:#9aa3ae;border-radius:4px;font-size:11px;line-height:1;padding:3px 0;width:16px;text-align:center;cursor:pointer;z-index:3}
 th:hover .xfb{border-color:var(--line);background:#fff;color:var(--ink)}
 .xfb.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 #xfPop{position:absolute;z-index:60;width:260px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(15,30,50,.18);padding:8px;font-size:13px}
