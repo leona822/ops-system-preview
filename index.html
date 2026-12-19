@@ -77,6 +77,15 @@ tfoot td{background:#f3f6fa;font-weight:700;position:sticky;bottom:0}
 .bars{display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:10px}
 .bars .b{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
 .bars .b i{display:block;width:100%;background:var(--brand-2);border-radius:3px 3px 0 0;min-height:2px}
+.bars .b{cursor:pointer}
+.bars .b i{position:relative;transition:background .12s}
+.bars .b:hover i{background:var(--brand)}
+.bars .b:hover em{color:var(--ink);font-weight:700}
+.bars .tip{display:none;font-style:normal;position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:#14233a;color:#fff;font-size:12px;line-height:1.45;padding:7px 10px;border-radius:7px;white-space:nowrap;z-index:5;box-shadow:0 6px 18px rgba(10,20,40,.22);pointer-events:none;text-align:left}
+.bars .tip b{display:block;font-size:14.5px;font-weight:700}
+.bars .tip.l{left:0;transform:none}
+.bars .tip.r{left:auto;right:0;transform:none}
+.bars .b:hover .tip{display:block}
 .bars .b em{font-style:normal;font-size:10.5px;color:var(--mute)}
 .hbar{display:grid;grid-template-columns:120px 1fr 92px;gap:8px;align-items:center;margin:7px 0;font-size:13px}
 .hbar .tr{background:#eef1f5;border-radius:4px;height:10px;overflow:hidden}
@@ -384,8 +393,8 @@ pages.dash = rows => {
     <div class="card kpi"><div class="l">회사 몫</div><div class="v">${won(M)}</div><div class="s">매출 − 차주 지급 (${(M/S*100||0).toFixed(1)}%)</div></div>
   </div>
   <div class="grid c2 mt">
-    <div class="card"><h3>일별 매출 <small>공급가액, ${MON} 운행분</small></h3>
-      <div class="bars">${days.map(([d,v])=>{const s=sum(v,'supply');return `<div class="b" title="${d} ${won(s)}원 / ${v.length}건"><i style="height:${s/maxD*140}px"></i><em>${+d.slice(8)}</em></div>`}).join('')}</div>
+    <div class="card"><h3>일별 매출 <small>공급가액, ${MON} 운행분 / 막대에 마우스를 올리면 금액, 누르면 그날 운행</small></h3>
+      <div class="bars">${days.map(([d,v],k)=>{const s=sum(v,'supply');const al=k<3?'l':k>days.length-4?'r':'';const wd='일월화수목금토'[new Date(d+'T00:00:00').getDay()];return `<div class="b" onclick="qf.from=qf.to='${d}';qf.by='detail';saveQf();go('query')"><i style="height:${s/maxD*140}px"><span class="tip ${al}">${+d.slice(5,7)}/${+d.slice(8)} (${wd})<b>${won(s)}원</b>${v.length}건 / 운반비 ${won(sum(v,'amt'))}</span></i><em>${+d.slice(8)}</em></div>`}).join('')}</div>
     </div>
     <div class="card"><h3>거래처별 매출 <small>상위 8곳</small></h3>
       <table><tbody>${clients.map(([k,v],i)=>`<tr><td class="muted" style="width:24px">${i+1}</td><td>${esc(k)}</td><td class="n">${won(v)}</td><td class="n muted">${(v/S*100||0).toFixed(1)}%</td></tr>`).join('')}</tbody></table>
