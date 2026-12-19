@@ -249,9 +249,9 @@ baseTrips.forEach(t=>{ if(clientRename[t.client]) t.client=clientRename[t.client
 const CLIENT_GROUP={}; rates.forEach(r=>{ if(!CLIENT_GROUP[r.client]) CLIENT_GROUP[r.client]=String(r.group||'').replace(/\s*\(.*$/,'') });
 let clientsDb = LS.get('clients', null) || [...new Set([...rates.map(r=>r.client),...baseTrips.map(t=>t.client)])].sort().map((n,i)=>({id:'c'+(i+1), name:n, hq:'덕포', bizNo:'', ceo:'', manager:'', phone:'', pay:'', memo:CLIENT_GROUP[n]||'', active:true}));
 const saveClients=()=>LS.set('clients',clientsDb);
-const clientNames=(all)=>clientsDb.filter(c=>all||c.active!==false).map(c=>c.name).sort();
-const isClient=n=>clientsDb.some(c=>c.name===n);
-function ensureClient(n){ n=String(n??'').trim(); if(n && !isClient(n)){ clientsDb.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,5), name:n, hq:'덕포', bizNo:'', ceo:'', manager:'', phone:'', pay:'', memo:'엑셀 불러오기로 자동 등록', active:true}); saveClients() } return n }
+const clientNames=(all)=>clientsDb.filter(c=>c.sales!==false&&(all||c.active!==false)).map(c=>c.name).sort();
+const isClient=n=>clientsDb.some(c=>c.name===n&&c.sales!==false);
+function ensureClient(n){ n=String(n??'').trim(); const ex=clientsDb.find(c=>c.name===n); if(ex&&ex.sales===false){ ex.sales=true; saveClients(); return n } if(n && !isClient(n)){ clientsDb.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,5), name:n, hq:'덕포', bizNo:'', ceo:'', manager:'', phone:'', pay:'', memo:'엑셀 불러오기로 자동 등록', active:true}); saveClients() } return n }
 const veh=id=>vehicles.find(v=>v.id===id);
 const hasFull=v=>!!(v.region||v.front||v.kana);
 const plateOf=v=>`${v.region||''}${v.front||''}${v.kana||''}${v.num}`;
@@ -276,7 +276,18 @@ function corpOptions(cur){
     `<option value="__add">+ 타사/개인 매입처 추가</option>`;
 }
 function addVendor(name){ name=(name||'').trim(); if(!name) return null; if(isHQ(name)){toast('본사는 이미 있습니다');return name}
-  if(!vendors.includes(name)){ vendors.push(name); LS.set('vendors',vendors) } return name }
+  const c=clientsDb.find(x=>x.name===name);
+  if(c){ if(!c.buy){ c.buy=true; saveClients() } } else { clientsDb.push({id:'c'+Date.now()+Math.random().toString(36).slice(2,5), name, sales:false, buy:true, hq:'덕포', bizNo:'', ceo:'', manager:'', phone:'', pay:'', memo:'매입처로 추가', active:true}); saveClients() }
+  if(!vendors.includes(name)){ vendors.push(name); vendors.sort(); LS.set('vendors',vendors) } return name }
+// 거래처 구분 정리: 매출처 = 운행/단가의 거래처, 매입처 = 타사/개인 매입처, 자재 매입처
+(()=>{ const salesUsed=new Set([...rates.map(r=>r.client),...baseTrips.map(t=>t.client),...addedTrips.map(t=>t.client)]);
+  const buyUsed=new Set([...vendors,...baseTrips.map(t=>t.corp),...addedTrips.map(t=>t.corp),...(SEED.purch||[]).map(p=>p.vendor)].filter(n=>n&&!isHQ(n)));
+  let ch=false;
+  clientsDb.forEach(c=>{ if(c.sales===undefined){ c.sales=salesUsed.has(c.name)||!buyUsed.has(c.name); ch=true } if(c.buy===undefined){ c.buy=buyUsed.has(c.name); ch=true } });
+  buyUsed.forEach(n=>{ if(!clientsDb.some(c=>c.name===n)){ clientsDb.push({id:'c'+Math.random().toString(36).slice(2,9), name:n, sales:false, buy:true, hq:'덕포', bizNo:'', ceo:'', manager:'', phone:'', pay:'', memo:'', active:true}); ch=true } });
+  const vs=clientsDb.filter(c=>c.buy&&!isHQ(c.name)).map(c=>c.name).sort(); if(JSON.stringify(vs)!==JSON.stringify(vendors)){ vendors=vs; LS.set('vendors',vendors) }
+  if(ch) saveClients(); })();
+const syncVendors=()=>{ vendors=clientsDb.filter(c=>c.buy&&c.active!==false&&!isHQ(c.name)).map(c=>c.name).sort(); LS.set('vendors',vendors) };
 function lastCorpOf(car){ const v=veh(car); return v?v.vendor:null }
 const user = () => $('#userSel').value.split(' ')[0];
 
@@ -570,7 +581,7 @@ pages.trips = rows => {
         <span class="sep"></span>
         <button class="btn sm" onclick="addRow()">+ 행 추가 (위 행 복사)</button>
         <span class="sep"></span>
-        <button class="btn sm" onclick="vendorModal()">타사/개인 매입처 관리 (${vendors.length})</button>
+        <button class="btn sm" onclick="cKind='buy';go('clientMgmt')">타사/개인 매입처 관리 (${vendors.length})</button>
       </div>
       <div class="chips"><span class="muted">최근 자주 쓴 노선</span>${recentRoutes().map(([k,n])=>{const [c,l,u,i]=k.split('|');return `<button onclick="useRoute('${esc(k)}')" title="최근 7일 ${n}건">${esc(c)} <b>${esc(l)}→${esc(u)}</b> ${esc(i)}</button>`}).join('')}</div>
       <div class="gridbox" id="gridBox">${gridHtml()}</div>
@@ -1036,57 +1047,68 @@ function carStmt(car){
 }
 
 // 거래처 관리
-let cq='';
+let cq='', cKind='all';
+const kindTags=c=>(c.sales!==false?'<span class="tag t-info">매출</span> ':'')+(c.buy?'<span class="tag t-warn">매입</span>':'');
 pages.clientMgmt = rows => {
-  const all=[...baseTrips,...addedTrips];
-  const st=c=>{ const v=rows.filter(r=>r.client===c.name); return {n:v.length, s:sum(v,'supply'), rates:liveRates().filter(r=>r.client===c.name).length, ar:sum(v,'supply')*1.1-(SAMPLE_DEPOSITS[c.name]||0)} };
-  const list=clientsDb.filter(c=>!cq||[c.name,c.bizNo,c.manager,c.memo,c.hq].join(' ').includes(cq)).map(c=>({...c,...st(c)})).sort((a,b)=>b.s-a.s||a.name.localeCompare(b.name));
+  const all=[...baseTrips,...addedTrips].map(t=>({...t,...calc(t)}));
+  const mats=(typeof materials!=='undefined'?materials:[]);
+  const st=c=>{ const v=all.filter(r=>r.client===c.name), b=all.filter(r=>r.corp===c.name), m=mats.filter(x=>x.vendor===c.name);
+    const s=sum(v,'supply'); return {n:v.length, s, rates:liveRates().filter(r=>r.client===c.name).length, ar:s*1.1-(SAMPLE_DEPOSITS[c.name]||0), bn:b.length, ba:sum(b,'amt'), mn:m.length, ma:m.reduce((a,x)=>a+(+x.qty||0)*(+x.buy||0),0)} };
+  const inKind=c=>cKind==='all'||(cKind==='sales'?c.sales!==false:!!c.buy);
+  const list=clientsDb.filter(c=>inKind(c)&&(!cq||[c.name,c.bizNo,c.manager,c.memo,c.hq].join(' ').includes(cq))).map(c=>({...c,...st(c)})).sort((a,b)=>(b.s+b.ba+b.ma)-(a.s+a.ba+a.ma)||a.name.localeCompare(b.name));
+  const nS=clientsDb.filter(c=>c.sales!==false).length, nB=clientsDb.filter(c=>c.buy).length, nBoth=clientsDb.filter(c=>c.sales!==false&&c.buy).length;
   const noBiz=clientsDb.filter(c=>!c.bizNo).length;
-  return header('거래처 관리', `등록 거래처 ${clientsDb.length}곳 (사용 ${clientsDb.filter(c=>c.active!==false).length}곳). 운행일보와 단가표에는 여기 등록된 거래처만 들어갑니다. 거래처명을 누르면 거래처원장이 열립니다.`,
-    `<button class="btn" onclick="downloadCSV('거래처목록.csv',['거래처명','거래 본사','사업자번호','대표자','담당자','연락처','결제 조건','메모','사용'],clientsDb.map(c=>[c.name,c.hq,c.bizNo,c.ceo,c.manager,c.phone,c.pay,c.memo,c.active===false?'중지':'사용']))">CSV 내보내기</button><button class="btn pri" onclick="clientModal()">+ 거래처 등록</button>`)+
+  return header('거래처 관리', `등록 거래처 ${clientsDb.length}곳: 매출처 ${nS}곳, 매입처 ${nB}곳 (둘 다 ${nBoth}곳). 운행일보 매출처 칸에는 매출처만, 매입처 칸에는 본사(덕포, 경일산업)와 매입처만 나옵니다.`,
+    `<button class="btn" onclick="downloadCSV('거래처목록.csv',['구분','거래처명','거래 본사','사업자번호','대표자','담당자','연락처','결제 조건','메모','사용'],clientsDb.map(c=>[[c.sales!==false?'매출':'',c.buy?'매입':''].filter(Boolean).join('/'),c.name,c.hq,c.bizNo,c.ceo,c.manager,c.phone,c.pay,c.memo,c.active===false?'중지':'사용']))">CSV 내보내기</button><button class="btn pri" onclick="clientModal(null,{sales:cKind!=='buy',buy:cKind==='buy'})">+ 거래처 등록</button>`)+
   (noBiz?`<div class="note">기존 엑셀에는 거래처 이름만 있어서 ${noBiz}곳은 사업자번호, 담당자, 결제 조건이 비어 있습니다. 세금계산서와 세무사랑 거래처 코드 연결에 필요하니 [수정]에서 채워 주세요.</div>`:'')+
-  `<div class="filters mt"><input placeholder="거래처명, 사업자번호, 담당자 검색" value="${esc(cq)}" oninput="cq=this.value;clearTimeout(window._cq);window._cq=setTimeout(()=>{render();const i=document.querySelector('.filters input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)"><span class="muted">${list.length}곳</span></div>
-  <div class="tbl-wrap"><table><thead><tr><th>거래처명</th><th>거래 본사</th><th>사업자번호</th><th>담당자</th><th>연락처</th><th>결제 조건</th><th class="n">단가</th><th class="n">운행</th><th class="n">매출 (공급가액)</th><th class="n">미수</th><th>메모</th><th>상태</th><th></th></tr></thead><tbody>
-  ${list.map(c=>`<tr style="${c.active===false?'color:#9aa3ae':''}"><td><a href="javascript:void 0" onclick="ledger('${esc(c.name)}')" style="color:inherit;font-weight:700">${esc(c.name)}</a></td><td>${esc(c.hq||'')}</td><td>${c.bizNo?esc(c.bizNo):'<span class="tag t-warn">미입력</span>'}</td><td>${esc(c.manager||'')}</td><td>${esc(c.phone||'')}</td><td>${esc(c.pay||'')}</td>
-   <td class="n">${c.rates||''}</td><td class="n">${c.n||''}</td><td class="n">${c.s?won(c.s):''}</td><td class="n">${c.n?won(c.ar):''}</td><td class="muted">${esc(c.memo||'')}</td>
+  `<div class="tabs mt">${[['all',`전체 ${clientsDb.length}`],['sales',`매출처 ${nS}`],['buy',`매입처 ${nB}`]].map(([k,l])=>`<button class="${cKind===k?'on':''}" onclick="cKind='${k}';render()">${l}</button>`).join('')}</div>
+  <div class="filters"><input placeholder="거래처명, 사업자번호, 담당자 검색" value="${esc(cq)}" oninput="cq=this.value;clearTimeout(window._cq);window._cq=setTimeout(()=>{render();const i=document.querySelector('.filters input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)"><span class="muted">${list.length}곳</span></div>
+  <div class="tbl-wrap"><table class="dense"><thead><tr><th>구분</th><th>거래처명</th><th>거래 본사</th><th>사업자번호</th><th>담당자</th><th>결제 조건</th><th class="n">단가</th><th class="n">매출 운행</th><th class="n">매출 (공급가액)</th><th class="n">미수</th><th class="n">매입 운행</th><th class="n">매입 (운반비)</th><th class="n">자재 매입</th><th>메모</th><th>상태</th><th></th></tr></thead><tbody>
+  ${list.map(c=>`<tr style="${c.active===false?'color:#9aa3ae':''}"><td>${kindTags(c)}</td><td>${c.sales!==false?`<a href="javascript:void 0" onclick="ledger('${esc(c.name)}')" style="color:inherit;font-weight:700">${esc(c.name)}</a>`:`<b>${esc(c.name)}</b>`}</td><td>${esc(c.hq||'')}</td><td>${c.bizNo?esc(c.bizNo):'<span class="tag t-warn">미입력</span>'}</td><td>${esc(c.manager||'')}${c.phone?` <span class="muted">${esc(c.phone)}</span>`:''}</td><td>${esc(c.pay||'')}</td>
+   <td class="n">${c.rates||''}</td><td class="n">${c.n||''}</td><td class="n">${c.s?won(c.s):''}</td><td class="n">${c.n?won(c.ar):''}</td><td class="n">${c.bn||''}</td><td class="n">${c.ba?won(c.ba):''}</td><td class="n">${c.ma?won(c.ma):''}</td><td class="muted">${esc(c.memo||'')}</td>
    <td>${c.active===false?'<span class="tag t-mute">사용 중지</span>':'<span class="tag t-ok">사용</span>'}</td><td><button class="btn sm" onclick="clientModal('${esc(c.id)}')">수정</button> <button class="btn sm" onclick="delClient('${esc(c.id)}')">삭제</button></td></tr>`).join('')}
   </tbody></table></div>`;
 };
 function clientModal(id, preset, cb){
-  const c=id?clientsDb.find(x=>x.id===id):{name:'',hq:'덕포',bizNo:'',ceo:'',manager:'',phone:'',pay:'',memo:'',active:true,...(preset||{})};
+  const c=id?clientsDb.find(x=>x.id===id):{name:'',sales:true,buy:false,hq:'덕포',bizNo:'',ceo:'',manager:'',phone:'',pay:'',memo:'',active:true,...(preset||{})};
   window._clientCb=cb||null;
   const f=(k,l,ph='')=>`<div><label>${l}</label><input id="cf_${k}" value="${esc(c[k]??'')}" placeholder="${ph}" autocomplete="off"></div>`;
-  openModal(`<h2>${id?'거래처 수정':'거래처 등록'}</h2><p class="muted">${id?'거래처명을 바꾸면 단가표와 운행일보의 이름도 함께 바뀝니다.':'운행 입력 때 거래처 칸 목록에 바로 나옵니다.'}</p>
+  openModal(`<h2>${id?'거래처 수정':'거래처 등록'}</h2><p class="muted">${id?'거래처명을 바꾸면 단가표, 운행일보, 자재 매입의 이름도 함께 바뀝니다.':'매출처는 운행 입력의 매출처 칸에, 매입처는 매입처 칸과 자재 매입에 나옵니다.'}</p>
   <div class="form" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div style="grid-column:1/-1"><label>구분 *</label><div style="display:flex;gap:18px;padding:4px 0"><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="cf_sales" ${c.sales!==false?'checked':''} style="width:auto"> 매출처 (우리가 운반비, 대금을 받는 곳)</label><label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" id="cf_buy" ${c.buy?'checked':''} style="width:auto"> 매입처 (차량을 받아 쓰거나 자재를 사는 곳)</label></div></div>
     ${f('name','거래처명 *','예: 에스피')}
-    <div><label>거래 본사 (세금계산서 발행)</label><select id="cf_hq">${HQ.map(h=>`<option ${c.hq===h?'selected':''}>${h}</option>`).join('')}</select></div>
+    <div><label>거래 본사 (세금계산서)</label><select id="cf_hq">${HQ.map(h=>`<option ${c.hq===h?'selected':''}>${h}</option>`).join('')}</select></div>
     ${f('bizNo','사업자번호','000-00-00000')}${f('ceo','대표자')}${f('manager','담당자')}${f('phone','연락처')}
     ${f('pay','결제 조건','예: 월말 마감, 익월 말 입금')}
     <div style="grid-column:span 2"><label>메모</label><input id="cf_memo" value="${esc(c.memo||'')}"></div>
-    <div style="grid-column:1/-1"><label><input type="checkbox" id="cf_active" ${c.active!==false?'checked':''} style="width:auto"> 사용 중 (끄면 운행 입력 목록에 안 나옴)</label></div>
+    <div style="grid-column:1/-1"><label><input type="checkbox" id="cf_active" ${c.active!==false?'checked':''} style="width:auto"> 사용 중 (끄면 입력 목록에 안 나옴)</label></div>
   </div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="saveClient(${id?`'${esc(id)}'`:'null'})">저장</button></div>`);
   setTimeout(()=>{ const el=$('#cf_name'); el&&el.focus() },50);
 }
 function saveClient(id){
   const g=k=>($('#cf_'+k).value||'').trim();
-  const d={name:g('name'),hq:g('hq'),bizNo:g('bizNo'),ceo:g('ceo'),manager:g('manager'),phone:g('phone'),pay:g('pay'),memo:g('memo'),active:$('#cf_active').checked};
+  const d={name:g('name'),sales:$('#cf_sales').checked,buy:$('#cf_buy').checked,hq:g('hq'),bizNo:g('bizNo'),ceo:g('ceo'),manager:g('manager'),phone:g('phone'),pay:g('pay'),memo:g('memo'),active:$('#cf_active').checked};
   if(!d.name){ toast('거래처명을 입력하세요'); return }
+  if(!d.sales&&!d.buy){ toast('매출처, 매입처 중 하나 이상 골라 주세요'); return }
+  if(isHQ(d.name)){ toast('덕포, 경일산업은 본사라 따로 등록하지 않습니다'); return }
   if(clientsDb.some(x=>x.id!==id && x.name===d.name)){ toast('같은 이름의 거래처가 이미 있습니다'); return }
   if(id){ const c=clientsDb.find(x=>x.id===id); const old=c.name; Object.assign(c,d);
-    if(old!==d.name){ renameClient(old,d.name); toast(`"${old}" → "${d.name}" 이름을 단가표, 운행일보에 함께 바꿨습니다`) } else toast('수정했습니다') }
+    if(old!==d.name){ renameClient(old,d.name); toast(`"${old}" → "${d.name}" 이름을 함께 바꿨습니다`) } else toast('수정했습니다') }
   else { clientsDb.push({id:'c'+Date.now(), ...d}); toast(`거래처 "${d.name}" 등록`) }
-  saveClients(); closeModal(); const cb=window._clientCb; window._clientCb=null; render(); if(cb) cb(d.name);
+  saveClients(); syncVendors(); closeModal(); const cb=window._clientCb; window._clientCb=null; render(); if(cb) cb(d.name);
 }
 function renameClient(o,n){
   clientRename[o]=n; Object.keys(clientRename).forEach(k=>{ if(clientRename[k]===o) clientRename[k]=n }); LS.set('clientRename',clientRename);
   rates.forEach(r=>{ if(r.client===o) r.client=n }); LS.set('rates',rates);
-  [baseTrips,addedTrips,draft].forEach(a=>a.forEach(t=>{ if(t.client===o) t.client=n })); LS.set('added',addedTrips); saveDraft();
+  [baseTrips,addedTrips,draft].forEach(a=>a.forEach(t=>{ if(t.client===o) t.client=n; if(t.corp===o) t.corp=n })); LS.set('added',addedTrips); saveDraft();
+  vehicles.forEach(v=>{ if(v.vendor===o) v.vendor=n }); saveVeh();
+  if(typeof materials!=='undefined'){ materials.forEach(m=>{ if(m.vendor===o) m.vendor=n; if(m.client===o) m.client=n }); saveMat() }
 }
 function delClient(id){
-  const c=clientsDb.find(x=>x.id===id); const n=[...baseTrips,...addedTrips].filter(t=>t.client===c.name).length, rn=liveRates().filter(r=>r.client===c.name).length;
-  if(n||rn){ if(confirm(`"${c.name}"은(는) 운행 ${n}건, 단가 ${rn}개에 쓰였습니다. 삭제하면 기록이 끊기므로 '사용 중지'로 바꿀까요?`)){ c.active=false; saveClients(); render() } return }
-  if(confirm(`"${c.name}" 거래처를 삭제할까요?`)){ clientsDb=clientsDb.filter(x=>x.id!==id); saveClients(); render() }
+  const c=clientsDb.find(x=>x.id===id); const T=[...baseTrips,...addedTrips]; const n=T.filter(t=>t.client===c.name||t.corp===c.name).length, rn=liveRates().filter(r=>r.client===c.name).length, mn=(typeof materials!=='undefined'?materials:[]).filter(m=>m.vendor===c.name||m.client===c.name).length;
+  if(n||rn||mn){ if(confirm(`"${c.name}"은(는) 운행 ${n}건, 단가 ${rn}개, 자재 매입 ${mn}건에 쓰였습니다. 삭제하면 기록이 끊기므로 '사용 중지'로 바꿀까요?`)){ c.active=false; saveClients(); syncVendors(); render() } return }
+  if(confirm(`"${c.name}" 거래처를 삭제할까요?`)){ clientsDb=clientsDb.filter(x=>x.id!==id); saveClients(); syncVendors(); render() }
 }
 
 // 거래처 매출/미수
@@ -1208,7 +1230,7 @@ function saveMat2(id){
   const d={date:g('date'),vendor:g('vendor'),client:g('client'),load:g('load'),unload:g('unload'),item:g('item'),qty:+g('qty')||0,sell:+g('sell')||0,buy:+g('buy')||0,memo:g('memo')};
   if(!d.date||!d.vendor||!d.item||!d.qty||!d.buy){ toast('일자, 매입처, 품명, 수량, 매입단가는 꼭 넣어 주세요'); return }
   if(d.client&&!isClient(d.client)){ if(!confirm(`"${d.client}"은(는) 등록되지 않은 거래처입니다. 거래처 관리에 등록하고 계속할까요?`)) return; ensureClient(d.client) }
-  d.month=d.date.slice(0,7);
+  d.month=d.date.slice(0,7); addVendor(d.vendor);
   if(id){ Object.assign(materials.find(x=>x.id===id),d); toast('수정했습니다') } else { materials.push({id:'m'+Date.now(),...d,src:'직접입력',by:user()}); toast('자재 매입을 등록했습니다') }
   saveMat(); closeModal(); render();
 }
