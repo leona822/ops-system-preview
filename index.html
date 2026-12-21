@@ -18,7 +18,7 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;font-size:14px}
 button,input,select{font:inherit}
 .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
-aside{background:var(--side);color:var(--side-ink);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+aside{background:var(--side);color:var(--side-ink);padding:18px 12px;position:sticky;top:0;height:calc(100vh / var(--z,1));overflow:auto}
 .logo{font-weight:800;color:#fff;font-size:16px;padding:4px 10px 2px}
 .logo small{display:block;font-weight:500;color:#8ea3b9;font-size:12px;margin-top:2px}
 .corp{margin:16px 6px 14px;display:flex;gap:4px;background:#0e1b2a;border-radius:8px;padding:3px}
@@ -29,9 +29,13 @@ nav a{display:flex;align-items:center;justify-content:space-between;padding:9px 
 nav a:hover{background:#1d3550}
 nav a.on{background:#2a4a6e;color:#fff;font-weight:600}
 nav a .cnt{background:var(--bad);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px}
+.fsz{display:flex;align-items:center;gap:6px;margin:0 0 12px;padding:6px 8px;background:#1b2e45;border-radius:8px;font-size:12px;color:#9fb1c4}
+.fsz button{border:1px solid #33506f;background:#24405e;color:#fff;border-radius:6px;cursor:pointer;padding:3px 9px;font-weight:700;line-height:1.2}
+.fsz button:disabled{opacity:.35;cursor:default}
+.fsz b{color:#fff;min-width:38px;text-align:center}
 .user{margin-top:22px;padding:10px;border-top:1px solid #24394f;font-size:12px;color:#8ea3b9}
 .user select{width:100%;margin-top:6px;background:#0e1b2a;color:#fff;border:1px solid #2a4058;border-radius:6px;padding:6px}
-main{padding:22px 28px 60px;min-width:0}
+main{padding:22px 28px 60px;min-width:0;container:main / inline-size}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
 h1{font-size:21px;margin:0}
 .top p{margin:4px 0 0;color:var(--sub);font-size:13px}
@@ -42,7 +46,9 @@ h1{font-size:21px;margin:0}
 .btn.pri:hover{background:var(--brand-2)}
 .btn.sm{padding:4px 9px;font-size:12px}
 .grid{display:grid;gap:14px}
-.k4{grid-template-columns:repeat(5,minmax(0,1fr))}
+.k4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.grid>*{min-width:0}
+.grid>.card{overflow-x:auto}   /* 칸 안의 넓은 표는 칸 안에서 옆으로 밀어 봄 */
 .c2{grid-template-columns:1.4fr 1fr}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
 .card h3{margin:0 0 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -50,7 +56,7 @@ h1{font-size:21px;margin:0}
 .kpi .l{color:var(--sub);font-size:12.5px}
 .kpi .v{font-size:22px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .kpi .s{color:var(--mute);font-size:12px;margin-top:4px}
-.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:calc(100vh - 260px)}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:calc(100vh / var(--z,1) - 260px)}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line2);text-align:left;white-space:nowrap;font-size:13px}
 th{background:#f8f9fb;color:var(--sub);font-weight:600;position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line)}
@@ -125,6 +131,7 @@ table.ledger tr.need select{border-color:#f0c36d;background:#fff}
 .gstep h4{margin:0 0 3px;font-size:14px}
 .gnum{flex:0 0 26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
 .guide .card{scroll-margin-top:12px}
+.guide td{white-space:normal}
 @media print{.guide .btn{display:none}.guide .card{break-inside:avoid}}
 .flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 .flow span{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -196,15 +203,20 @@ th:hover .xfb{border-color:var(--line);background:#fff;color:var(--ink)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1b1f27;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
 .toast.on{opacity:1}
 .mt{margin-top:14px}
-@media (max-width:1100px){.k4{grid-template-columns:repeat(2,1fr)}.c2{grid-template-columns:1fr}.form{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:1100px){.c2{grid-template-columns:1fr}.form{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:760px){.app{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:16px}.form{grid-template-columns:repeat(2,1fr)}.stmt-sum{grid-template-columns:repeat(2,1fr)}}
-@media print{aside,.tools,.filters,.no-print{display:none!important}.app{grid-template-columns:1fr}.modal-bg{position:static;background:none;padding:0}.modal{box-shadow:none;max-width:none}body.printing main{display:none}}
+/* 글자 크기를 키우면 화면이 좁아진 것과 같으므로, 화면 너비(@media) 대신 본문 너비(@container)로 칸 배치를 바꿈 */
+@container main (max-width:830px){.c2{grid-template-columns:1fr}.form{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.c3,.grid.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container main (max-width:640px){#main .grid:not(.k4){grid-template-columns:1fr!important}#main .form{grid-template-columns:repeat(2,minmax(0,1fr))!important}.stmt-sum{grid-template-columns:repeat(2,1fr)}.hbar{grid-template-columns:90px 1fr 84px}}
+html.nz .app{grid-template-columns:1fr}html.nz aside{position:static;height:auto}html.nz main{padding:16px}
+@media print{html{zoom:1!important}aside,.tools,.filters,.no-print{display:none!important}.app{grid-template-columns:1fr}.modal-bg{position:static;background:none;padding:0}.modal{box-shadow:none;max-width:none}body.printing main{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
 <aside>
   <div class="logo">업무관리시스템<small>시안 v0.2 / 2026년 11월 자료</small></div>
+  <div class="fsz" title="글자와 화면 전체 크기. 이 컴퓨터에만 저장됩니다"><span style="flex:1">글자 크기</span><button onclick="fsStep(-1)" id="fsDn" aria-label="글자 작게">가−</button><b id="fsVal">100%</b><button onclick="fsStep(1)" id="fsUp" aria-label="글자 크게" style="font-size:14px">가+</button></div>
   <div class="corp" id="corpSel">
     <button data-c="전체" class="on">전체</button><button data-c="덕포">덕포</button><button data-c="경일산업">경일</button><button data-c="외부">타사/개인</button>
   </div>
@@ -387,6 +399,17 @@ const pages = {};
 let page = 'dash';
 const ACCT_PAGES=['bankUp','ledger','daily','journal','arules','accts','card'];
 function go(p){ if(p==='bank') p='ledger'; if(ACCT_PAGES.includes(p)&&!canAcct()) p='dash'; if(!pages[p]) p='dash'; page=p; document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.p===p)); render() }
+// 글자 크기 (화면 전체 확대). 사람마다 다르므로 서버가 아니라 이 컴퓨터(브라우저)에만 저장. 로그인 화면과 같은 키 'dk_fs'
+const FS_LEVELS=[100,115,130,150];
+let FS=(()=>{ try{ const v=+localStorage.getItem('dk_fs'); return FS_LEVELS.includes(v)?v:100 }catch(e){ return 100 } })();
+const ZM=()=>FS/100;   // getBoundingClientRect, clientX, scrollX 는 확대된 값이라 위치를 계산할 때 이 값으로 나눔
+function fsNarrow(){ document.documentElement.classList.toggle('nz', innerWidth/ZM()<760) }   // 확대해서 실제로 좁아지면 메뉴를 위로
+addEventListener('resize', fsNarrow);
+function fsApply(){ const h=document.documentElement; h.style.zoom=FS===100?'':String(FS/100); h.style.setProperty('--z',String(FS/100)); fsNarrow();
+  const v=$('#fsVal'); if(v){ v.textContent=FS+'%'; $('#fsDn').disabled=FS===FS_LEVELS[0]; $('#fsUp').disabled=FS===FS_LEVELS[FS_LEVELS.length-1] } }
+function fsStep(d){ const i=Math.max(0,Math.min(FS_LEVELS.length-1,FS_LEVELS.indexOf(FS)+d)); if(FS_LEVELS[i]===FS) return; FS=FS_LEVELS[i];
+  try{ localStorage.setItem('dk_fs',String(FS)) }catch(e){} if(typeof xfClose==='function') xfClose(); fsApply(); toast('글자 크기 '+FS+'%') }
+fsApply();
 const COLW = LS.get('colw', {});
 function applyResize(){
   document.querySelectorAll('main table, #modal table').forEach((t,idx)=>{
@@ -400,9 +423,9 @@ function fixWidths(t,ths,w){ t.classList.add('rzfixed'); t.style.width=w.reduce(
 document.addEventListener('pointerdown',e=>{
   const h=e.target.closest&&e.target.closest('.rz'); if(!h) return; e.preventDefault(); e.stopPropagation();
   const t=h.closest('table'), ths=[...t.querySelectorAll(':scope > thead > tr > th')], ci=+h.dataset.ci;
-  const w=ths.map(x=>Math.round(x.getBoundingClientRect().width)); fixWidths(t,ths,w);
+  const z=ZM(), w=ths.map(x=>Math.round(x.getBoundingClientRect().width/z)); fixWidths(t,ths,w);
   const x0=e.clientX, w0=w[ci]; document.body.classList.add('resizing');
-  const mv=ev=>{ w[ci]=Math.max(36,Math.round(w0+ev.clientX-x0)); fixWidths(t,ths,w) };
+  const mv=ev=>{ w[ci]=Math.max(36,Math.round(w0+(ev.clientX-x0)/z)); fixWidths(t,ths,w) };
   const up=()=>{ document.removeEventListener('pointermove',mv); document.removeEventListener('pointerup',up); document.body.classList.remove('resizing'); COLW[t.dataset.rzk]=w; LS.set('colw',COLW) };
   document.addEventListener('pointermove',mv); document.addEventListener('pointerup',up);
 }, true);
@@ -506,8 +529,8 @@ function xfOpen(e,id,k){
    <div class="xf-list"><label class="xf-all"><input type="checkbox" data-all ${!cur?'checked':''}> (모두 선택)</label>${vals.slice(0,1000).map(v=>`<label data-t="${esc(String(fmt(v)).toLowerCase())}"><input type="checkbox" data-v="${esc(v)}" ${!cur||cur.includes(v)?'checked':''}> <span>${esc(fmt(v))}</span><em>${cnt.get(v)}</em></label>`).join('')}${vals.length>1000?'<div class="muted" style="padding:4px 8px">앞 1000개만 표시, 검색으로 찾으세요</div>':''}</div>
    <div class="xf-btns"><button class="btn sm" data-x="clear">필터 해제</button><span style="flex:1"></span><button class="btn sm" data-x="cancel">취소</button><button class="btn sm pri" data-x="ok">확인</button></div>`;
   document.body.appendChild(pop);
-  const b=e.currentTarget.getBoundingClientRect(); const w=260; let left=b.right+window.scrollX-w; if(left<8) left=8+window.scrollX;
-  pop.style.left=left+'px'; pop.style.top=(b.bottom+window.scrollY+4)+'px';
+  const b=e.currentTarget.getBoundingClientRect(), z=ZM(); const w=260; let left=(b.right+window.scrollX)/z-w; if(left<8) left=8+window.scrollX/z;
+  pop.style.left=left+'px'; pop.style.top=((b.bottom+window.scrollY)/z+4)+'px';
   const q=pop.querySelector('.xf-q'); q.focus();
   const boxes=()=>[...pop.querySelectorAll('input[data-v]')];
   const visible=()=>boxes().filter(x=>x.parentElement.style.display!=='none');
@@ -1068,7 +1091,7 @@ function dxfOpen(e,tbl,c){
   pop.innerHTML=`<div class="xf-sort"><button data-s="1">↑ ${num?'작은 값부터':'오름차순'}</button><button data-s="-1">↓ ${num?'큰 값부터':'내림차순'}</button></div><input class="xf-q" placeholder="검색">
    <div class="xf-list"><label class="xf-all"><input type="checkbox" data-all ${!cur?'checked':''}> (모두 선택)</label>${vals.slice(0,1000).map(v=>`<label data-t="${esc(v.toLowerCase())}"><input type="checkbox" data-v="${esc(v)}" ${!cur||cur.includes(v)?'checked':''}> <span>${esc(v||'(빈 값)')}</span><em>${cnt.get(v)}</em></label>`).join('')}</div>
    <div class="xf-btns"><button class="btn sm" data-x="clear">필터 해제</button><span style="flex:1"></span><button class="btn sm" data-x="cancel">취소</button><button class="btn sm pri" data-x="ok">확인</button></div>`;
-  document.body.appendChild(pop); const bb=e.currentTarget.getBoundingClientRect(); let left=bb.right+window.scrollX-260; if(left<8) left=8+window.scrollX; pop.style.left=left+'px'; pop.style.top=(bb.bottom+window.scrollY+4)+'px';
+  document.body.appendChild(pop); const bb=e.currentTarget.getBoundingClientRect(), z=ZM(); let left=(bb.right+window.scrollX)/z-260; if(left<8) left=8+window.scrollX/z; pop.style.left=left+'px'; pop.style.top=((bb.bottom+window.scrollY)/z+4)+'px';
   const q=pop.querySelector('.xf-q'); q.focus(); const boxes=()=>[...pop.querySelectorAll('input[data-v]')], visible=()=>boxes().filter(x=>x.parentElement.style.display!=='none');
   q.oninput=()=>{ const t=q.value.trim().toLowerCase(); boxes().forEach(x=>{ const show=!t||x.parentElement.dataset.t.includes(t); x.parentElement.style.display=show?'':'none'; if(t) x.checked=show }); pop.querySelector('[data-all]').checked=visible().every(x=>x.checked) };
   pop.querySelector('[data-all]').onchange=ev=>visible().forEach(x=>x.checked=ev.target.checked);
@@ -1140,7 +1163,7 @@ function showAC(el){
       else if(e.target.closest('[data-add]')){ const q=nospace(ac.el&&ac.el.value); hideAC(); vehModal(null,{num:/^\d{4}$/.test(q)?q:q.slice(-4).replace(/\D/g,'')}, id=>{ pickVeh(i,id); focusNext(i,'car') }) } }); }
   const i=+el.dataset.i, q=el.value; const items=searchVeh(draft[i]&&draft[i].car?'':q);
   ac={el,i,items,hi:0,typed:!!nospace(q)&&!(draft[i]&&draft[i].car)};
-  const r=el.getBoundingClientRect(); box.style.left=(r.left+window.scrollX)+'px'; box.style.top=(r.bottom+window.scrollY+2)+'px'; box.style.display='block';
+  const r=el.getBoundingClientRect(), z=ZM(); box.style.left=((r.left+window.scrollX)/z)+'px'; box.style.top=((r.bottom+window.scrollY)/z+2)+'px'; box.style.display='block';
   acPaint();
 }
 function acPaint(){
@@ -1436,7 +1459,7 @@ function carStmt(car){
   const t=veh(car)?.type||carTypes[car]||'지입';
   openModal(`<div class="stmt-head"><div><h2>차량 운반비 정산서</h2><div class="muted">${MLABEL}분 / 차량 ${esc(carLabel(car))} (${t})</div></div><div style="text-align:right" class="muted">발행 덕포<br>작성 ${user()}</div></div>
   <div class="stmt-sum"><div><span>운행</span><b>${v.length}건</b></div><div><span>운반비</span><b>${won(sum(v,'amt'))}</b></div><div><span>관리비</span><b>− ${won(sum(v,'feeAmt'))}</b></div><div><span>지급액</span><b>${won(sum(v,'pay'))}</b></div></div>
-  <div style="max-height:50vh;overflow:auto"><table><thead><tr><th>일자</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">수량</th><th class="n">단가</th><th class="n">운반비</th><th class="n">관리비</th><th class="n">지급</th></tr></thead><tbody>
+  <div style="max-height:calc(50vh / var(--z,1));overflow:auto"><table><thead><tr><th>일자</th><th>거래처</th><th>상차지</th><th>하차지</th><th>품명</th><th class="n">수량</th><th class="n">단가</th><th class="n">운반비</th><th class="n">관리비</th><th class="n">지급</th></tr></thead><tbody>
   ${v.map(r=>`<tr><td>${r.date.slice(5)}</td><td>${esc(r.client)}</td><td>${esc(r.load)}</td><td>${esc(r.unload)}</td><td>${esc(r.item)}</td><td class="n">${num(r.qty)}</td><td class="n">${won(r.buy)}</td><td class="n">${won(r.amt)}</td><td class="n">${won(r.feeAmt)}</td><td class="n">${won(r.pay)}</td></tr>`).join('')}</tbody></table></div>
   <div class="no-print" style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="closeModal()">닫기</button><button class="btn pri" onclick="document.body.classList.add('printing');window.print();document.body.classList.remove('printing')">인쇄 / PDF</button></div>`);
 }
@@ -1524,7 +1547,7 @@ function ledger(c){
   let bal=0; const lines=days.map(([d,rs])=>{const s=sum(rs,'supply')*1.1; bal+=s; return `<tr><td>${d}</td><td>운반 매출 ${rs.length}건 (${[...new Set(rs.map(r=>r.item))].join(', ')})</td><td class="n">${won(s)}</td><td class="n"></td><td class="n">${won(bal)}</td></tr>`});
   depLines(c).forEach(l=>{ bal-=l.amt; lines.push(`<tr><td>${l.date}</td><td>입금 (${esc(l.account)}) ${esc(l.text)}</td><td></td><td class="n">${won(l.amt)}</td><td class="n">${won(bal)}</td></tr>`) });
   openModal(`<div class="stmt-head"><div><h2>거래처원장</h2><div class="muted">${esc(c)} / ${MLABEL}</div></div><div class="muted" style="text-align:right">부가세 포함</div></div>
-  <div style="max-height:60vh;overflow:auto"><table><thead><tr><th>일자</th><th>적요</th><th class="n">매출(차변)</th><th class="n">입금(대변)</th><th class="n">잔액</th></tr></thead><tbody>${lines.join('')}</tbody></table></div>
+  <div style="max-height:calc(60vh / var(--z,1));overflow:auto"><table><thead><tr><th>일자</th><th>적요</th><th class="n">매출(차변)</th><th class="n">입금(대변)</th><th class="n">잔액</th></tr></thead><tbody>${lines.join('')}</tbody></table></div>
   <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn" onclick="closeModal()">닫기</button></div>`);
 }
 
