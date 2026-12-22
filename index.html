@@ -212,7 +212,18 @@ html.nz .app{grid-template-columns:1fr}html.nz aside{position:static;height:auto
 @media print{html{zoom:1!important}aside,.tools,.filters,.no-print{display:none!important}.app{grid-template-columns:1fr}.modal-bg{position:static;background:none;padding:0}.modal{box-shadow:none;max-width:none}body.printing main{display:none}}
 
 /* 운송장 확인 */
-.slipWrap{display:grid;grid-template-columns:210px minmax(320px,1fr) 360px;gap:12px;align-items:start}
+.slipWrap{display:grid;grid-template-columns:190px minmax(300px,1fr) 480px;gap:12px;align-items:start}
+@container main (max-width:1180px){ .slipWrap{grid-template-columns:170px minmax(260px,1fr) 420px} }
+@container main (max-width:960px){ .slipWrap{grid-template-columns:1fr} .slipList{max-height:180px} .slipView{height:calc(55vh / var(--z,1))} }
+.sh,.sr{border:1px solid var(--line);border-radius:9px;padding:7px 8px;margin-bottom:7px;background:#fff}
+.sh{background:var(--line2)} .sr.okd,.sh.okd{background:var(--ok-soft)} .sr.low,.sh.low{background:var(--warn-soft);border-color:#f1d29c} .sr.err,.sh.err{background:var(--bad-soft);border-color:#f0b8b3} .sr.off{opacity:.6;background:var(--line2)}
+.srh{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:5px} .srh .btn.sm{padding:2px 7px;font-size:11.5px}
+.srg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px} .srg label{display:flex;flex-direction:column;font-size:11px;color:var(--sub);gap:2px;min-width:0}
+.srg .w2{grid-column:span 2} .srg .w4{grid-column:span 4} .srg .w6{grid-column:span 6}
+.srg input,.srg select{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:#fff;font-size:12.5px;color:var(--ink,#1c2430)}
+.srg input.lw{background:#fff6dd;border-color:#e9b949} .srg input.er{background:#fff0ef;border-color:#e08a83}
+.sr .hint,.sh .hint{font-size:11.5px;color:var(--sub);margin-top:4px;line-height:1.4} .sr .hint.bad{color:#b4372c}
+.okc{display:flex;align-items:center;gap:3px;font-size:11.5px;color:var(--sub);white-space:nowrap;cursor:pointer}
 .slipList{background:var(--panel);border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 230px);overflow:auto}
 .slipItem{display:flex;gap:8px;padding:7px 8px;border-bottom:1px solid var(--line2);cursor:pointer;align-items:center}
 .slipItem:hover{background:var(--line2)} .slipItem.on{background:var(--brand-soft)}
@@ -288,7 +299,7 @@ html.nz .app{grid-template-columns:1fr}html.nz aside{position:static;height:auto
 // ---------- 데이터 준비 ----------
 const SEED = JSON.parse(document.getElementById('seed').textContent);
 const SRV = window.__SRV || null;
-const SHARED_KEYS = ['rates','vehicles','clients','materials','added','vendors','clientRename','cars','carryOv','tripOv','bank','arules','accts','reqs','reqsSeeded','reqIgnore','slips'];
+const SHARED_KEYS = ['rates','vehicles','clients','materials','added','vendors','clientRename','cars','carryOv','tripOv','bank','arules','accts','reqs','reqsSeeded','reqIgnore','slips','slipAlias'];
 const LSP = 'dkerp11_' + (SRV ? SRV.me.username + '_' : '');
 const LS = { get(k,d){ if(SRV && SHARED_KEYS.includes(k)){ const v=SRV.state[k]; return v===undefined||v===null?d:v }
                try{ const v=localStorage.getItem(LSP+k); return v?JSON.parse(v):d }catch(e){ return d } },
@@ -322,6 +333,7 @@ let vehicles = LS.get('vehicles', null) || (SEED.vehicles||[]).map(v=>({...v}));
 vehicles.forEach(v=>{ if(v.type==='개인'||v.type==='타사') v.type=EXT });
 const saveVeh=()=>LS.set('vehicles',vehicles);
 let clientRename = LS.get('clientRename', {});
+let slipAlias = LS.get('slipAlias', {});   // 운송장 줄임말 사전 (읽은 글자 → 등록 이름, 공유 설정)
 baseTrips.forEach(t=>{ if(clientRename[t.client]) t.client=clientRename[t.client] });
 const CLIENT_GROUP={}; rates.forEach(r=>{ if(!CLIENT_GROUP[r.client]) CLIENT_GROUP[r.client]=String(r.group||'').replace(/\s*\(.*$/,'') });
 let clientsDb = LS.get('clients', null) || [...new Set([...rates.map(r=>r.client),...baseTrips.map(t=>t.client)])].sort().map((n,i)=>({id:'c'+(i+1), name:n, hq:'덕포', bizNo:'', ceo:'', manager:'', phone:'', pay:'', memo:CLIENT_GROUP[n]||'', active:true}));
@@ -842,7 +854,7 @@ function tripModal(id){
   const f=(k,l,t2='text',dl='')=>`<div><label>${l}</label><input id="tf_${k}" type="${t2}" ${t2==='number'?'step="any"':''} ${dl?`list="${dl}"`:''} value="${esc(t[k]??'')}" autocomplete="off" oninput="tripPreview()"></div>`;
   const vs=vehicles.filter(v=>v.active!==false||v.id===t.car).sort((a,b)=>plateOf(a).localeCompare(plateOf(b)));
   const sl=slipOfTrip(t.id);
-  openModal(`<h2>운행 수정</h2>${sl?`<div class="note" style="margin:0 0 10px;display:flex;align-items:center;gap:10px">운송장 사진으로 입력한 운행입니다 (${esc(sl.doneBy||sl.by||'')} ${esc((sl.doneAt||sl.at||'').slice(5))}). <button class="btn sm pri" onclick="slipViewer('${esc(sl.id)}')">운송장 사진 보기</button></div>`:''}<p class="muted">${t.src==='직접입력'?`직접 입력분${t.by?' / 입력자 '+esc(t.by):''}`:`엑셀 일보 ${t.row?'#'+t.row+' 행':''}`}. 단가는 바꾼 값 그대로 저장되며 단가표는 바뀌지 않습니다.</p>
+  openModal(`<h2>운행 수정</h2>${sl?`<div class="note" style="margin:0 0 10px;display:flex;align-items:center;gap:10px">운송장 사진으로 입력한 운행입니다 (${esc(sl.doneBy||sl.by||'')} ${esc((sl.doneAt||sl.at||'').slice(5))}). <button class="btn sm pri" onclick="slipViewer('${esc(sl.id)}','${esc(t.id)}')">운송장 사진 보기</button></div>`:''}<p class="muted">${t.src==='직접입력'?`직접 입력분${t.by?' / 입력자 '+esc(t.by):''}`:`엑셀 일보 ${t.row?'#'+t.row+' 행':''}`}. 단가는 바꾼 값 그대로 저장되며 단가표는 바뀌지 않습니다.</p>
   <div class="form" style="grid-template-columns:repeat(4,minmax(0,1fr))">
     ${f('date','일자','date')}
     <div><label>매입처</label><select id="tf_corp" onchange="tripPreview()">${corpOptions(t.corp).replace('<option value="__add">+ 타사/개인 매입처 추가</option>','')}</select></div>
@@ -893,7 +905,7 @@ async function api(path, body){
 }
 var srvSnap=null, srvTimer=null, srvBusy=false, srvVer=SRV?SRV.version:0, srvPending=false;
 function srvColls(){ return { trips:[...baseTrips,...addedTrips], rates, vehicles, clients:clientsDb, materials:(typeof materials!=='undefined'?materials:[]), bank:(typeof bankTx!=='undefined'?bankTx:[]), arules:(typeof arules!=='undefined'?arules:[]), accts:(typeof accts!=='undefined'?accts:[]), reqs:(typeof reqs!=='undefined'?reqs:[]), slips:(typeof slips!=='undefined'?slips:[]) } }
-function srvKV(){ const o={ vendors, clientRename, cars:carTypes }; if(typeof reqs!=='undefined'&&canAcct()){ o.reqsSeeded=reqsSeeded; o.reqIgnore=reqIgnore } return o }
+function srvKV(){ const o={ vendors, clientRename, cars:carTypes, slipAlias }; if(typeof reqs!=='undefined'&&canAcct()){ o.reqsSeeded=reqsSeeded; o.reqIgnore=reqIgnore } return o }
 function srvTake(){ const snap={}; const C=srvColls(); for(const k in C){ snap[k]=new Map(C[k].map(x=>[String(x.id),JSON.stringify(x)])) } snap.kv={}; const K=srvKV(); for(const k in K) snap.kv[k]=JSON.stringify(K[k]); return snap }
 function srvDiff(){ const C=srvColls(), changes=[];
   for(const k in C){ const old=srvSnap[k], seen=new Set();
@@ -941,7 +953,7 @@ let auF={coll:'',user:'',q:'',from:'',to:''}, auRows=null, auMore=false;
 const COLL_LABEL={trips:'운행',rates:'단가',vehicles:'차량',clients:'거래처',materials:'자재 매입',bank:'은행 거래',arules:'분류 규칙',accts:'계좌',reqs:'받을 자료',slips:'운송장',slipimg:'운송장 사진',kv:'설정',lock:'마감 잠금',user:'사용자',auth:'로그인',seed:'초기 데이터'};
 const FIELD_LABEL={date:'일자',corp:'매입처',car:'차번',client:'매출처',load:'상차지',unload:'하차지',item:'품명',cap:'적재',cnt:'대수',sell:'매출단가',buy:'운반단가',fee:'수수료',note:'이월분',note2:'비고',title:'항목',due:'기한',reqDate:'요청일',owner:'담당',cat:'분류',acct:'계정과목',text:'내역',status:'상태',split:'나누기',account:'계좌',name:'이름',region:'지역',front:'앞번호',kana:'한글',num:'뒷번호',vendor:'매입처',type:'구분',owner:'차주',memo:'메모',active:'사용',sales:'매출처',bizNo:'사업자번호',manager:'담당자',phone:'연락처',pay:'결제 조건',hq:'거래 본사',qty:'수량',end:'종료'};
 async function loadAudit(more){ const q=new URLSearchParams({...auF,offset:more?auRows.length:0,limit:200}); try{ const r=await api('/api/audit?'+q); auRows=more?[...auRows,...r.rows]:r.rows; auMore=r.rows.length===200; render() }catch(e){ toast(e.message) } }
-function auSummary(c,d){ if(!d) return ''; if(c==='bank') return `${d.date||''} ${d.account||''} ${d.desc||''} ${won(d.in||d.out||0)}원 ${d.acct||''}`; if(c==='arules') return `${d.key||''} → ${d.acct||''}`; if(c==='accts') return d.name||''; if(c==='slips') return `${d.name||''} [${({read:'읽는 중',check:'확인 필요',done:'입력됨',skip:'버림'})[d.status]||d.status||''}] ${d.f&&d.f.date||''} ${d.f&&d.f.client||''}`; if(c==='reqs') return `[${d.status||''}] ${d.title||''}`; if(c==='trips') return `${d.date||''} ${carLabel(d.car)} ${d.client||''} ${d.load||''}→${d.unload||''}`; if(c==='rates') return `${d.client} ${d.load}→${d.unload} ${d.item}`; if(c==='vehicles') return plateOf(d); if(c==='clients'||c==='user') return d.name||d.username||''; if(c==='materials') return `${d.date} ${d.vendor} ${d.item}`; return '' }
+function auSummary(c,d){ if(!d) return ''; if(c==='bank') return `${d.date||''} ${d.account||''} ${d.desc||''} ${won(d.in||d.out||0)}원 ${d.acct||''}`; if(c==='arules') return `${d.key||''} → ${d.acct||''}`; if(c==='accts') return d.name||''; if(c==='slips') return `${d.name||''} [${({read:'읽는 중',check:'확인 필요',done:'입력됨',skip:'버림'})[d.status]||d.status||''}] ${d.carNo||(d.h&&d.h.carText)||''} 운행 ${(d.rows||[]).filter(r=>!r.off).length}건${d.diesel?' 주유 '+d.diesel+'L':''}${d.urea?' 요소수 '+d.urea+'L':''}`; if(c==='reqs') return `[${d.status||''}] ${d.title||''}`; if(c==='trips') return `${d.date||''} ${carLabel(d.car)} ${d.client||''} ${d.load||''}→${d.unload||''}`; if(c==='rates') return `${d.client} ${d.load}→${d.unload} ${d.item}`; if(c==='vehicles') return plateOf(d); if(c==='clients'||c==='user') return d.name||d.username||''; if(c==='materials') return `${d.date} ${d.vendor} ${d.item}`; return '' }
 function auDiff(a,b){ if(!a||!b) return ''; const keys=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>!['history','editedBy','editedAt','by'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]));
   return keys.slice(0,8).map(k=>`<span class="tag t-mute">${FIELD_LABEL[k]||k}</span> ${esc(k==='car'?carLabel(a[k]):String(a[k]??''))} → <b>${esc(k==='car'?carLabel(b[k]):String(b[k]??''))}</b>`).join('<br>')+(keys.length>8?` 외 ${keys.length-8}개`:'') }
 pages.audit = () => {
@@ -1146,7 +1158,7 @@ const UC={
   accts:{get:()=>accts, set:v=>{accts=v}},
   reqs:{get:()=>reqs, set:v=>{reqs=v}},
   slips:{get:()=>slips, set:v=>{slips=v}} };
-const UKV={ reqIgnore:{get:()=>reqIgnore,set:v=>{reqIgnore=v}}, vendors:{get:()=>vendors,set:v=>{vendors=v}}, clientRename:{get:()=>clientRename,set:v=>{clientRename=v}}, cars:{get:()=>carTypes,set:v=>{carTypes=v}} };
+const UKV={ slipAlias:{get:()=>slipAlias,set:v=>{slipAlias=v}}, reqIgnore:{get:()=>reqIgnore,set:v=>{reqIgnore=v}}, vendors:{get:()=>vendors,set:v=>{vendors=v}}, clientRename:{get:()=>clientRename,set:v=>{clientRename=v}}, cars:{get:()=>carTypes,set:v=>{carTypes=v}} };
 const U_LABEL={trips:'운행',rates:'단가',vehicles:'차량',clients:'거래처',materials:'자재 매입',bank:'은행 거래',arules:'분류 규칙',accts:'계좌',reqs:'받을 자료',slips:'운송장'};
 function uTake(){ const s={}; for(const k in UC) s[k]=new Map(UC[k].get().map(x=>[String(x.id),JSON.stringify(x)])); s.kv={}; for(const k in UKV) s.kv[k]=JSON.stringify(UKV[k].get()); return s }
 function uDiff(){ const ch=[];
@@ -1173,7 +1185,7 @@ function uApply(ch, dir){ // dir: 'before' 되돌리기, 'after' 다시 실행
   if(!SRV) baseIds.forEach(id=>{ const t=baseTrips.find(x=>String(x.id)===id); if(t){ tripOv[id]=Object.fromEntries(TRIP_FIELDS.map(k=>[k,t[k]])); delete carryOv[id] } });
   uSnap=uTake();
   LS.set('tripOv',tripOv); LS.set('carryOv',carryOv); LS.set('added',addedTrips); LS.set('rates',rates); LS.set('vehicles',vehicles); LS.set('clients',clientsDb); LS.set('materials',materials);
-  LS.set('vendors',vendors); LS.set('clientRename',clientRename); LS.set('cars',carTypes);
+  LS.set('vendors',vendors); LS.set('clientRename',clientRename); LS.set('cars',carTypes); LS.set('slipAlias',slipAlias);
   lastRange=null; if(typeof rsClear==='function') rsClear(); closeModal(); render() }
 function doUndo(){ undoRecord(); const ch=uStack.pop(); if(!ch){ toast('되돌릴 작업이 없습니다'); return } uApply(ch,'before'); rStack.push(ch); toast(`되돌렸습니다: ${uDesc(ch)} (다시 실행 Ctrl+Shift+Z)`) }
 function doRedo(){ const ch=rStack.pop(); if(!ch){ toast('다시 실행할 작업이 없습니다'); return } uApply(ch,'after'); uStack.push(ch); toast(`다시 실행했습니다: ${uDesc(ch)}`) }
@@ -2181,10 +2193,12 @@ pages.guide = () => {
   </div>
 
   <div class="card mt" id="g-slips"><h3>운송장 확인 (배차)</h3>
-   ${step(1,'사진 올리기','기사님이 카톡으로 보낸 운송장 사진을 PC에 저장한 뒤, 물류 메뉴 <b>운송장 확인</b> 화면에 한꺼번에 끌어다 놓습니다. 휴대폰에서는 [운송장 사진 올리기]로 앨범에서 고릅니다. 같은 사진을 두 번 올리면 알아서 건너뜁니다.',open('slips','운송장 확인'))}
-   ${step(2,'사진과 대조','왼쪽 목록에서 사진을 고르면 가운데에 사진, 오른쪽에 칸이 나옵니다. 사진을 보며 칸을 채우거나 고치고, 맞으면 칸마다 [확인]에 체크합니다. 노란 칸은 잘 안 보인 칸, 빨간 칸은 막힌 칸(미등록 차량, 거래처, 마감 잠금)입니다. 사진은 확대, 회전, 끌어서 이동이 됩니다.')}
-   ${step(3,'확인 완료','필수 칸을 모두 확인하면 [확인 완료, 운행일보에 입력]을 누릅니다 (Ctrl+엔터). 운행일보에 바로 들어가고 비고 칸에 <b>운송장 보기</b> 표시가 붙습니다. 잘못 넣었으면 [입력 취소], 쓸 수 없는 사진은 [버림] (이유 필수).')}
-   ${step(4,'나중에 사진 보기','운행일보, 운행 조회의 비고 칸에서 <b>운송장 보기</b>를 누르거나, 운행 [수정] 창 위쪽의 [운송장 사진 보기]를 누르면 그 운행의 원본 사진이 열립니다. 사진은 서버에 저장되어 다른 컴퓨터에서도 보입니다. 회계 역할은 보기만 됩니다.')}
+   ${step(1,'사진 올리기','기사님이 카톡으로 보낸 <b>운행일보</b> 사진을 PC에 저장한 뒤, 물류 메뉴 <b>운송장 확인</b> 화면에 한꺼번에 끌어다 놓습니다. 휴대폰에서는 [운송장 사진 올리기]로 앨범에서 고릅니다. 같은 사진을 두 번 올리면 알아서 건너뜁니다.',open('slips','운송장 확인'))}
+   ${step(2,'머리 확인','오른쪽 맨 위 <b>운행일보 머리</b>에서 일자, 차량번호, 성명을 사진과 대조하고 [확인]에 체크합니다. 손글씨 9를 P처럼 쓴 번호(예: 51P0)는 등록 차량(5190)으로 바꿔 읽고 아래에 알려 줍니다.')}
+   ${step(3,'줄마다 확인','사진의 운행 한 줄이 카드 하나입니다. 위와 같음 표시(〃, 빈칸)는 위 줄 값으로, 납품처 칸의 날짜(12/7)는 그 아래 줄까지 이어서 채워집니다. 줄임말(입장, 수재, 25mm)은 등록 이름으로 바꾸고, 납품처가 비어 있으면 노선으로 매출처를 추천합니다 (여러 곳이면 버튼으로 고름). 맞으면 줄마다 [확인]. 노란 줄은 잘 안 보인 줄, 빨간 줄은 막힌 줄(미등록 거래처, 마감 잠금)입니다. 줄 그은 줄은 [제외], 빠진 줄은 [+ 줄 추가]. 이름을 고치면 그 글자를 기억해서 다음부터 자동으로 맞춥니다.')}
+   ${step(4,'주유, 요소수','아래 <b>주유</b> 칸에 주유량(L)과 요소수(L)가 채워집니다. 사진과 맞는지 보고 고칩니다. 확인 완료한 사진의 주유 기록은 위쪽 [주유 기록]에서 날짜별, 월별 차량 합계로 보고 CSV로 내려받습니다.')}
+   ${step(5,'확인 완료','모두 확인하면 [확인 완료, 운행 N건 입력]을 누릅니다 (Ctrl+엔터). 한 장의 운행이 운행일보에 한꺼번에 들어가고 비고 칸에 <b>운송장 보기</b> 표시가 붙습니다. 잘못 넣었으면 [입력 취소] (그 장의 운행이 모두 빠짐), 쓸 수 없는 사진은 [버림] (이유 필수).')}
+   ${step(6,'나중에 사진 보기','운행일보, 운행 조회의 비고 칸에서 <b>운송장 보기</b>를 누르거나, 운행 [수정] 창 위쪽의 [운송장 사진 보기]를 누르면 원본 사진과 같은 장의 운행 목록이 열립니다 (누른 운행은 진하게 표시). 사진은 서버에 저장되어 다른 컴퓨터에서도 보입니다. 회계 역할은 보기만 됩니다.')}
   </div>
 
   <div class="card mt" id="g-reqs"><h3>7. 받을 자료</h3>
@@ -2353,176 +2367,272 @@ function registerRate(k){
 }
 
 
-// ---------- 운송장 확인: 사진 일괄 업로드 → 읽기(OCR) → 원본과 대조 → 확인 완료 시 운행일보 자동 입력 ----------
+// ---------- 운송장 확인: 운행일보 사진 일괄 업로드 → 읽기 → 원본과 줄마다 대조 → 확인 완료 시 운행일보에 여러 건 자동 입력, 주유 기록 ----------
 // 목록(slips)은 서버 공유 자료. 사진은 서버(/api/slipimg: G4 드라이브 폴더, 맥북 로컬 폴더, G2 Firestore)에 두고 이 브라우저 IndexedDB에 사본을 둠.
 // 서버 없이 연 시안 파일에서는 IndexedDB에만 저장. 운송장 id로만 사진을 찾음 (파일 id를 주고받지 않음).
 // 운행은 운행일보 직접 입력과 같은 경로(addedTrips, src '직접입력')로 들어가고 비고에 '송장확인'을 붙임.
-const SLIP_F=[['date','일자'],['car','차번'],['corp','매입처'],['client','매출처'],['load','상차지'],['unload','하차지'],['item','품명'],['cap','적재'],['cnt','대수'],['note2','비고']];
-const SLIP_REQ=['date','car','client','load','unload','item','cap','cnt'];
+// 기준 양식: (주)덕포 '운행일보' 한 장 = 머리(일자, 차량번호, 성명) + 운행 줄 여러 개(납품처, 상차지, 하차지, 품목, 수량(㎥×대수), 비고) + 주유(주유소, 유종, 수량, 유류기타) + MEMO.
+// 한 장에 운행이 1~7줄, 여러 날짜가 들어갈 수 있음 (날짜를 납품처 칸에 쓰기도 함). '위와 같음'(〃, '', .., 빈칸)은 위 줄 값을 이어 받음.
+// 납품처가 비어 있으면 상차지, 하차지, 품목으로 단가표와 지난 운행에서 매출처를 추천. 수량은 톤(27.540) 또는 ㎥×대수(17×3).
+// 담당자가 읽은 글자를 등록 이름으로 고치면 줄임말 사전(slipAlias, 공유 설정)에 남겨 다음부터 자동으로 맞춤.
+const SLIP_RK=['date','client','load','unload','item','cap','cnt'];
 const SLIP_ST={read:['info','읽는 중'],check:['warn','확인 필요'],done:['ok','입력됨'],skip:['mute','버림']};
 let slips=LS.get('slips',[]); const saveSlips=()=>LS.set('slips',slips);
+const saveSlipAlias=()=>LS.set('slipAlias',slipAlias);
 const slipCanEdit=()=>!SRV||role()==='admin'||role()==='dispatch';   // 회계는 보기만
 const slipIdOk=id=>/^s[a-z0-9]{4,40}$/.test(String(id||''));
+const slipHeadBlank=()=>({date:'',car:'',carText:'',carRaw:'',driver:'',corp:'덕포'});
+const slipFuelBlank=()=>({date:'',diesel:'',urea:'',station:'',etc:''});
+const slipRowBlank=(base={})=>({k:'r'+Math.random().toString(36).slice(2,8),raw:{},date:'',client:'',load:'',unload:'',item:'',cap:'',cnt:1,sell:'',buy:'',fee:'',note2:'',ok:false,off:false,fix:{},low:[],cands:[],clientAuto:false,trip:'',...base});
+function slipMigrate(s){ if(!s||s.rows) return s; const f=s.f||{}, ok=s.ok||{};   // 예전 한 장 = 한 운행 형식
+  s.h={...slipHeadBlank(),date:f.date||'',car:f.car||'',carText:f.carText||'',corp:f.corp||'덕포'};
+  s.rows=[slipRowBlank({date:f.date||'',client:f.client||'',load:f.load||'',unload:f.unload||'',item:f.item||'',cap:f.cap??'',cnt:f.cnt??1,sell:f.sell??'',buy:f.buy??'',fee:f.fee??'',note2:f.note2||'',ok:['client','load','unload','item','cap','cnt','date'].every(k=>ok[k]),trip:s.trip||''})];
+  s.hok=!!ok.car; s.fuel=s.fuel||slipFuelBlank(); s.memo=s.memo||''; delete s.f; delete s.ok; delete s.fix; delete s.trip; return s }
+slips.forEach(slipMigrate);
 async function slipImgGet(id, thumb){ const mem=thumb?slipThumb:slipImg; if(mem[id]) return mem[id];
   let v=await slipDB.get(LSP+id+(thumb?'_t':'')).catch(()=>null);
   if(!v&&SRV&&slipIdOk(id)){ try{ v=(await api('/api/slipimg?id='+id+(thumb?'&t=1':''))).img||null; if(v) slipDB.put(LSP+id+(thumb?'_t':''),v).catch(()=>{}) }catch(e){ v=null } }
   if(v) mem[id]=v; return v }
-const slipByTrip=()=>{ const m=new Map(); slips.forEach(s=>{ if(s.trip&&s.status==='done') m.set(s.trip,s) }); return m };
+const slipByTrip=()=>{ const m=new Map(); slips.forEach(s=>{ if(s.status==='done') (s.rows||[]).forEach(r=>{ if(r.trip) m.set(r.trip,s) }) }); return m };
 let _sbt=null, _sbtKey='';
-function slipOfTrip(tid){ const k=slips.length+':'+slips.reduce((a,s)=>a+(s.status==='done'?1:0),0); if(!_sbt||_sbtKey!==k){ _sbt=slipByTrip(); _sbtKey=k } return _sbt.get(tid)||null }
+function slipOfTrip(tid){ const k=slips.length+':'+slips.reduce((a,s)=>a+(s.status==='done'?1+(s.rows||[]).filter(r=>r.trip).length*7:0),0); if(!_sbt||_sbtKey!==k){ _sbt=slipByTrip(); _sbtKey=k } return _sbt.get(tid)||null }
 function slipNoteTxt(n){ return String(n||'').replace(/\s*송장확인\s*/,' ').trim() }
-function slipBadge(r){ const s=slipOfTrip(r.id); if(s) return `<button class="slipTag" onclick="slipViewer('${esc(s.id)}')" title="운송장 사진 보기">운송장 보기</button>`;
+function slipBadge(r){ const s=slipOfTrip(r.id); if(s) return `<button class="slipTag" onclick="slipViewer('${esc(s.id)}','${esc(r.id)}')" title="운송장 사진 보기">운송장 보기</button>`;
   return /송장확인/.test(r.note2||'')?'<span class="slipTag off" title="운송장 사진 기록을 찾지 못했습니다">운송장 확인</span>':'' }
 let slipCur=null, slipFilter='check', slipZoom=0, slipRot=0;
 const slipImg={}, slipThumb={};
 const slipNow=()=>new Date().toLocaleString('sv').slice(0,16);
+const slipCurS=()=>slips.find(x=>x.id===slipCur);
 const slipDB=(()=>{ let p; const open=()=>p||(p=new Promise((res,rej)=>{ const r=indexedDB.open('dk_slips',1); r.onupgradeneeded=()=>r.result.createObjectStore('img'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error) }));
   const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{ const t=db.transaction('img',m); const q=f(t.objectStore('img')); t.oncomplete=()=>res(q&&q.result); t.onerror=()=>rej(t.error) }));
   return { put:(k,v)=>tx('readwrite',s=>s.put(v,k)), get:k=>tx('readonly',s=>s.get(k)), del:k=>tx('readwrite',s=>s.delete(k)) } })();
 async function slipHash(f){ const b=await f.arrayBuffer();
   try{ if(crypto&&crypto.subtle){ const h=await crypto.subtle.digest('SHA-1',b); return [...new Uint8Array(h)].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('') } }catch(e){}
   const u=new Uint8Array(b); let h1=0x811c9dc5, h2=0x01000193^u.length; for(let i=0;i<u.length;i++){ h1=Math.imul(h1^u[i],16777619); h2=Math.imul(h2+u[i],2246822519)^(h2>>>13) } return (h1>>>0).toString(16)+(h2>>>0).toString(16)+u.length.toString(16) }
-function slipResize(file,max){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file); const im=new Image();
-  im.onload=()=>{ const s=Math.min(1,max/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',.85)) };
+function slipResize(file,max,q){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file); const im=new Image();
+  im.onload=()=>{ const s=Math.min(1,max/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',q||.85)) };
   im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('읽을 수 없는 사진')) }; im.src=u }) }
-const slipBlank=()=>({date:'',car:'',carText:'',corp:'덕포',client:'',load:'',unload:'',item:'',cap:'',cnt:1,sell:'',buy:'',fee:'',note2:''});
 async function slipUpload(files){
   if(!slipCanEdit()){ toast('회계 역할은 운송장을 볼 수만 있습니다'); return }
   files=[...(files||[])].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)); if(!files.length){ toast('사진 파일이 없습니다'); return }
   const known=new Map(slips.map(s=>[s.hash,s])); let add=[], dup=[], bad=[];
   toast(files.length+'장 올리는 중...');
   for(const f of files){ try{ const h=await slipHash(f); if(known.has(h)){ dup.push(known.get(h)); continue }
-      let img=await slipResize(f,1600); if(img.length>900e3) img=await slipResize(f,1300); if(img.length>900e3) img=await slipResize(f,1100); const th=await slipResize(f,160);
+      let img=await slipResize(f,1800,.85); if(img.length>900e3) img=await slipResize(f,1600,.8); if(img.length>900e3) img=await slipResize(f,1400,.72); const th=await slipResize(f,160);
       const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
       if(SRV) await api('/api/slipimg',{id,img,th});   // 서버에 먼저 올리고 성공해야 목록에 넣음
       await slipDB.put(LSP+id,img); await slipDB.put(LSP+id+'_t',th); slipImg[id]=img; slipThumb[id]=th;
-      const s={id,hash:h,name:f.name,at:slipNow(),by:user(),status:'read',f:slipBlank(),ocr:null,ok:{},fix:{},trip:''}; slips.push(s); known.set(h,s); add.push(s)
+      const s={id,hash:h,name:f.name,at:slipNow(),by:user(),status:'read',h:slipHeadBlank(),rows:[],fuel:slipFuelBlank(),memo:'',hok:false,ocr:null}; slips.push(s); known.set(h,s); add.push(s)
     }catch(e){ bad.push(f.name+(/heic|heif/i.test(f.name)?' (HEIC는 JPG로 바꿔 올려 주세요)':SRV&&e&&e.message?' ('+e.message+')':'')) } }
   saveSlips(); if(add.length){ slipCur=add[0].id; slipFilter='check' } slipRender();
   const msg=[add.length?add.length+'장 올림':'', dup.length?'이미 올린 사진 '+dup.length+'장 건너뜀 ('+dup.slice(0,2).map(s=>s.at.slice(5,10)+' '+s.by).join(', ')+')':'', bad.length?'못 읽은 사진 '+bad.length+'장: '+bad.slice(0,2).join(', '):''].filter(Boolean).join(' / ');
   toast(msg||'올린 사진 없음');
   for(const s of add) await slipRead(s);
 }
-// ----- 읽기 (OCR) 연결부: 공급자는 2단계에서 서버 ocrSlip으로. 지금은 none(직접 입력), 시안에서는 시험용 예시 -----
+// ----- 읽기 (자동 읽기) 연결부. 서버는 /api/ocr (공급자는 서버 설정, 기본 none). 시안 파일은 기존 운행으로 만든 시험용 예시 -----
+// 돌려받는 형식(운행일보 한 장): {date, car, driver, rows:[{date, client, load, unload, item, qty, note, struck, unsure:[칸]}], fuel:{station, diesel, urea, etc}, memo, unsure:[머리 칸]}
 const SLIP_OCR={ provider:()=>SRV?((SRV.ocr&&SRV.ocr.provider)||'none'):LS.get('slipOcr','demo'),
   label:p=>({none:'연결 전 (사진 보며 직접 입력)',demo:'시험용 예시 값 (실제 사진을 읽지 않음)',claude:'Claude',clova:'네이버 CLOVA',gvision:'구글 Vision'})[p]||p,
   async run(s,img){ if(typeof window.__slipOcr==='function') return window.__slipOcr(img,s);
-    const p=SLIP_OCR.provider(); if(p==='demo'&&!SRV) return slipDemo(s); if(p==='none'||p==='demo') return null;
-    const r=await api('/api/ocr',{id:s.id}); if(SRV.ocr&&r.used!=null) SRV.ocr.used=r.used; return r.fields?{fields:r.fields,low:r.low||[]}:null } };   // 2단계: return api('ocrSlip',{image:img,provider:p}) 형식 {fields:{date,car,corp,client,load,unload,item,cap,cnt,note2}, low:[칸 이름]}
-function slipDemo(s){ const all=[...baseTrips,...addedTrips]; const t=all[(parseInt(s.hash.slice(0,6),16)||0)%all.length]; if(!t) return null;
-  const f={date:t.date,car:carLabel(t.car),corp:t.corp,client:t.client,load:t.load,unload:t.unload,item:t.item,cap:t.cap,cnt:t.cnt,note2:''};
-  const ks=['cap','unload','car','date']; const k=ks[parseInt(s.hash.slice(6,8),16)%ks.length]; const low=[k];
-  if(k==='cap') f.cap=Math.round((+t.cap+0.3)*10)/10; if(k==='unload'&&f.unload&&f.unload.length>2) f.unload=f.unload.slice(0,-1);
-  return {fields:f, low} }
+    const p=SLIP_OCR.provider(); if(p==='demo'&&!SRV) return slipDemo(s); if(p==='none'||p==='demo'||!SRV) return null;
+    const r=await api('/api/ocr',{id:s.id,hint:slipHint()}); if(SRV.ocr&&r.used!=null) SRV.ocr.used=r.used; return r.sheet||null } };
+function slipHint(){ const top=(k,n)=>slipAllNames(k).slice(0,n).join(', ');   // 읽기 서비스에 주는 등록 이름 (차량 뒷번호와 장소, 품명만. 금액, 거래처 정보는 보내지 않음)
+  return '등록 차량 뒷번호: '+vehicles.filter(v=>v.active!==false).map(v=>v.num).join(', ')+'\n상차지: '+top('load',60)+'\n하차지: '+top('unload',80)+'\n품명: '+top('item',40) }
+function slipDemo(s){ const all=[...baseTrips,...addedTrips]; if(!all.length) return null; const seed=parseInt(String(s.hash).slice(0,6),16)||0;
+  const by=new Map(); all.forEach(t=>{ const k=t.car+'|'+t.date; if(!by.has(k)) by.set(k,[]); by.get(k).push(t) });
+  const many=[...by.values()].filter(g=>g.length>=2&&g.length<=6), pool=many.length?many:[...by.values()]; const g=pool[seed%pool.length];
+  const short=v=>String(v||'').replace(/^한라\((.+)\)$/,'$1').replace(/^천안입장$/,'입장').replace(/(.{2,})슬래그$/,'$1').replace(/야적장$/,'');
+  let prev=null; const rows=g.map((t,i)=>{ const same=prev&&prev.load===t.load&&prev.unload===t.unload&&prev.item===t.item; prev=t;
+    return {date:'',client:'',load:same?'〃':t.load,unload:same?'〃':short(t.unload),item:same?'〃':short(t.item),qty:(+t.cnt>1||+t.cap<20)?t.cap+'×'+t.cnt:String(t.cap),note:'',struck:false,unsure:i===1?['qty']:[]} });
+  const v=veh(g[0].car); return {date:g[0].date.slice(5).replace('-','/'),car:v?v.num:String(g[0].car),driver:'',rows,fuel:{station:'',diesel:String(150+seed%90),urea:String(10+seed%30),etc:''},memo:'',unsure:[]} }
+function slipNormSheet(r){ if(!r) return null; if(Array.isArray(r.rows)) return r;
+  if(r.fields){ const f=r.fields, low=r.low||[]; return {date:f.date||'',car:f.car||'',driver:'',rows:[{date:f.date||'',client:f.client||'',load:f.load||'',unload:f.unload||'',item:f.item||'',qty:f.cap==null||f.cap===''?'':(+f.cnt>1?f.cap+'×'+f.cnt:String(f.cap)),note:f.note2||'',struck:false,unsure:low.filter(k=>!['car','date'].includes(k)).map(k=>k==='cap'||k==='cnt'?'qty':k)}],fuel:{},memo:'',unsure:low.filter(k=>['car','date'].includes(k)),corp:f.corp} }
+  return null }
 async function slipRead(s){
   s.status='read'; slipRender();
-  let r=null; try{ r=await SLIP_OCR.run(s, await slipImgGet(s.id)) }catch(e){ console.error(e); toast('자동 읽기 실패, 직접 입력해 주세요'+(e&&e.message?' ('+e.message+')':'')) }
-  s.f=slipBlank(); s.ok={}; s.fix={}; s.ocr=null;
-  if(r&&r.fields){ s.ocr={fields:{...r.fields}, low:r.low||[], at:slipNow(), by:SLIP_OCR.provider()}; slipApply(s, r.fields) }
+  let r=null; try{ r=slipNormSheet(await SLIP_OCR.run(s, await slipImgGet(s.id))) }catch(e){ console.error(e); toast('자동 읽기 실패, 직접 입력해 주세요'+(e&&e.message?' ('+e.message+')':'')) }
+  s.h=slipHeadBlank(); s.rows=[]; s.fuel=slipFuelBlank(); s.memo=''; s.hok=false; s.hfix=''; s.hlow=[]; s.ocr=null;
+  if(r){ s.ocr={at:slipNow(), by:SLIP_OCR.provider(), n:(r.rows||[]).length}; slipApplySheet(s, r) }
+  if(!s.rows.length) s.rows=[slipRowBlank({date:s.h.date})];
   s.status='check'; saveSlips(); slipRender() }
-function slipApply(s, F){
-  const f=s.f;
-  if(F.date){ f.date=normDate(F.date) }
-  if(F.corp){ const c=String(F.corp).trim(); f.corp=(c==='경일'?'경일산업':c); if(!isHQ(f.corp)&&!vendors.includes(f.corp)){ s.fix.corp='등록 안 된 매입처: '+c; f.corp='덕포' } }
-  if(F.car) slipSetCar(s, F.car);
-  ['client','load','unload','item'].forEach(k=>{ if(!F[k]) return; const m=slipMatch(k, String(F[k]).trim(), f); f[k]=m.v; if(m.note) s.fix[k]=m.note });
-  if(F.cap!=null&&F.cap!=='') f.cap=+String(F.cap).replace(/[^\d.]/g,'')||'';
-  if(F.cnt!=null&&F.cnt!=='') f.cnt=+F.cnt||1;
-  if(F.note2) f.note2=String(F.note2).replace(/01[016789][-\s]?\d{3,4}[-\s]?\d{4}/g,'').trim();
-  slipRate(s) }
-function slipSetCar(s, text){ const f=s.f; text=String(text||'').trim(); const m=findVeh(text);
-  if(m.length===1){ f.car=m[0].id; f.carText=''; if(plateOf(m[0])!==text) s.fix.car='읽은 글자 "'+text+'" → 등록 차량으로 맞춤'; else delete s.fix.car }
-  else { f.car=''; f.carText=text; s.fix.car=m.length?'같은 뒷번호 차량 '+m.length+'대: 골라 주세요':'' } }
-function slipNames(k, f){ const cnt=new Map(); const add=v=>{ v=String(v??'').trim(); if(v) cnt.set(v,(cnt.get(v)||0)+1) };
-  const live=rates.filter(r=>!r.end), trips=[...baseTrips,...addedTrips];
-  const pre=k==='load'?(x=>x.client===f.client):k==='unload'?(x=>x.client===f.client&&x.load===f.load):k==='item'?(x=>x.client===f.client&&x.load===f.load&&x.unload===f.unload):(()=>true);
-  live.filter(pre).forEach(r=>add(r[k])); trips.filter(pre).forEach(t=>add(t[k]));
-  if(k==='client') clientsDb.filter(c=>c.sales!==false).forEach(c=>add(c.name));
-  if(!cnt.size&&k!=='client'){ live.forEach(r=>add(r[k])); trips.forEach(t=>add(t[k])) }
-  return [...cnt.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]) }
+const slipStr=v=>String(v??'').trim();
+function slipIsDitto(v){ const t=nospace(v); return !!t&&/^(?:\u3003+|[\u3003\u2033"'`\u201c\u201d\u2018\u2019]+|[.,\u3002]{2,}|[\u00b7\u318d\u2022]+|[ㄴㅅ:;=~-]|상동|위와같음|동)$/.test(t) }
+function slipDate(t, base){ const s=nospace(t); if(!s) return ''; const today=todayStr(), b=base||today; let y='', mo, d, m;
+  if((m=s.match(/^(\d{2,4})[-./년](\d{1,2})[-./월](\d{1,2})일?$/))){ y=m[1].length===2?'20'+m[1]:m[1]; mo=m[2]; d=m[3] }
+  else if((m=s.match(/^(\d{1,2})[-./월](\d{1,2})일?$/))){ mo=m[1]; d=m[2] }
+  else if((m=s.match(/^(\d{1,2})일$/))){ mo=b.slice(5,7); d=m[1] }
+  else return null;
+  if(+mo<1||+mo>12||+d<1||+d>31) return null;
+  const P=x=>String(+x).padStart(2,'0');
+  if(!y){ y=b.slice(0,4); if(!base){ const lim=new Date(Date.parse(today)+31*864e5).toISOString().slice(0,10); if(`${y}-${P(mo)}-${P(d)}`>lim) y=String(+y-1) } }
+  return `${y}-${P(mo)}-${P(d)}` }
+const slipLooksDate=v=>/[/.\-월]/.test(String(v||''))&&!!slipDate(v,null);
+function slipQty(t){ let s=String(t??'').replace(/[①-⑳]/g,'').replace(/\s/g,'').replace(/[xX*×✕]/g,'×').replace(/,/g,'.').replace(/(톤|t|T|㎥|m3)$/,''); if(!s) return null;
+  let m=s.match(/^(\d+(?:\.\d+)?)(?:㎥|m3)?×(\d{1,2})(?:대)?$/); if(m) return {cap:+m[1],cnt:+m[2]};
+  m=s.match(/^(\d+(?:\.\d+)?)$/); if(m){ let v=+m[1]; if(v>=1000&&!m[1].includes('.')) v=v/1000; return {cap:Math.round(v*1000)/1000,cnt:1} }
+  return null }
+const SLIP_CARMAP={P:'9',p:'9',q:'9',g:'9',O:'0',o:'0',D:'0','ㅁ':'0','ㅇ':'0',l:'1',I:'1','|':'1',i:'1',S:'5',s:'5',B:'8',Z:'2',z:'2',G:'6',b:'6'};
+function slipSetCar(s, text){ const h=s.h; text=slipStr(text); h.carRaw=text; s.hfix='';
+  if(!text){ h.car=''; h.carText=''; return }
+  let m=findVeh(text), note='';
+  if(!m.length){ const d=text.replace(/\s/g,'').match(/\d{4}$/); if(d) m=findVeh(d[0]) }
+  if(!m.length){ const fixed=[...text].map(c=>SLIP_CARMAP[c]??c).join('').replace(/[^\d]/g,'').slice(-4); if(fixed.length===4){ m=findVeh(fixed); if(m.length) note='읽은 글자 "'+text+'" → '+fixed+' (손글씨 숫자로 바꿔 읽음)' } }
+  if(m.length===1){ h.car=m[0].id; h.carText=''; s.hfix=note||(plateOf(m[0])!==text&&m[0].num!==text?'읽은 글자 "'+text+'" → 등록 차량으로 맞춤':'') }
+  else { h.car=''; h.carText=text; s.hfix=m.length?'같은 뒷번호 차량 '+m.length+'대: 골라 주세요':'등록 안 된 차량 "'+text+'"' } }
+const SLIP_ALIAS_BASE={ load:{'송산':'송산야적장','농산':'농산개발','경성':'경성'},
+  unload:{'입장':'천안입장','천안':'한라(천안)','군산':'군산항','화성':'한라(화성)','화성한라':'한라(화성)','한라화성':'한라(화성)','송악':'한라(송악)','서부두':'서부두(에스피)','동양':'동양건재'},
+  item:{'수재':'수재슬래그','탈황':'탈황슬래그','25mm':'골재25','25미리':'골재25','25m':'골재25','25':'골재25','19mm':'골재19','19미리':'골재19','13mm':'골재13','40혼합':'혼합40','혼합':'혼합40','승고':'중괴','석분':'석분','분':'분','소금':'소금'}, client:{} };
+let _san=null, _sanKey='';
+function slipAllNames(k){ const key=rates.length+':'+baseTrips.length+':'+addedTrips.length+':'+clientsDb.length; if(!_san||_sanKey!==key){ _san={}; _sanKey=key } if(_san[k]) return _san[k];
+  const cnt=new Map(); const add=v=>{ v=slipStr(v); if(v) cnt.set(v,(cnt.get(v)||0)+1) };
+  rates.filter(r=>!r.end).forEach(r=>add(r[k])); [...baseTrips,...addedTrips].forEach(t=>add(t[k])); if(k==='client') clientsDb.filter(c=>c.sales!==false).forEach(c=>add(c.name));
+  return _san[k]=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]) }
+function slipNames(k,row){ const ok=k==='unload'&&row.load?(x=>x.load===row.load):k==='item'&&row.load&&row.unload?(x=>x.load===row.load&&x.unload===row.unload):k==='item'&&row.load?(x=>x.load===row.load):null;
+  if(!ok) return slipAllNames(k);
+  const cnt=new Map(); const add=v=>{ v=slipStr(v); if(v) cnt.set(v,(cnt.get(v)||0)+1) };
+  rates.filter(r=>!r.end&&ok(r)).forEach(r=>add(r[k])); [...baseTrips,...addedTrips].filter(ok).forEach(t=>add(t[k]));
+  const near=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]); return [...near, ...slipAllNames(k).filter(x=>!cnt.has(x))] }
 function slipLev(a,b){ if(Math.abs(a.length-b.length)>2) return 9; const d=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ let p=d[0]; d[0]=i; for(let j=1;j<=b.length;j++){ const t=d[j]; d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1)); p=t } } return d[b.length] }
-function slipMatch(k, text, f){ const names=slipNames(k,f); if(!text) return {v:''};
-  if(names.includes(text)) return {v:text};
-  const n=nospace(text); let hit=names.find(x=>nospace(x)===n); if(hit) return {v:hit, note:'읽은 글자 "'+text+'" → "'+hit+'"'};
+function slipMatch(k, text, row){ text=slipStr(text); if(!text) return {v:''}; const n=nospace(text), all=slipAllNames(k);
+  const learned=slipAlias[k]&&slipAlias[k][n]; if(learned&&all.includes(learned)) return {v:learned, note:learned===text?'':'"'+text+'" → "'+learned+'" (전에 고친 이름)'};
+  if(all.includes(text)) return {v:text};
+  const names=slipNames(k,row);
+  let hit=names.find(x=>nospace(x)===n); if(hit) return {v:hit, note:'읽은 글자 "'+text+'" → "'+hit+'"'};
+  const base=SLIP_ALIAS_BASE[k]&&SLIP_ALIAS_BASE[k][n]; if(base&&all.includes(base)) return {v:base, note:'"'+text+'" → "'+base+'" (줄임말)'};
   hit=names.find(x=>n.length>=2&&(nospace(x).includes(n)||n.includes(nospace(x))&&nospace(x).length>=2)); if(hit) return {v:hit, note:'읽은 글자 "'+text+'" → 비슷한 이름 "'+hit+'"'};
   hit=names.map(x=>[x,slipLev(nospace(x),n)]).filter(x=>x[1]<=(n.length>=4?2:1)).sort((a,b)=>a[1]-b[1])[0]; if(hit) return {v:hit[0], note:'읽은 글자 "'+text+'" → 비슷한 이름 "'+hit[0]+'"'};
   return {v:text, note:'처음 보는 이름 "'+text+'"'} }
-function slipRate(s){ const f=s.f; if(f.client&&f.load&&f.unload&&f.item){ const keep=+f.cap; fillRate(f,true); if(keep) f.cap=keep } }
-const slipRow=s=>({...s.f, date:s.f.date||'', car:s.f.car, cnt:+s.f.cnt||0});
-function slipIssues(s){ const f=s.f, out=[]; const st=rowStatus(slipRow(s));
-  SLIP_REQ.forEach(k=>{ if(!(k==='car'?f.car:(k==='cap'||k==='cnt')?+f[k]:f[k])) out.push([k,'bad','비어 있음']) });
-  if(!f.car&&f.carText) out.push(['car','bad',findVeh(f.carText).length?'차량을 골라 주세요':'미등록 차량 (차량 관리에서 등록)']);
-  if(f.client&&!isClient(f.client)) out.push(['client','bad','미등록 거래처 (거래처 관리에서 등록)']);
-  if(f.date&&isLocked(f.date.slice(0,7))) out.push(['date','bad',f.date.slice(0,7)+' 마감 잠금된 달']);
-  if(f.date&&f.date>todayStr()) out.push(['date','warn','오늘 이후 날짜']);
-  const v=veh(f.car); if(v&&+v.cap&&+f.cap>+v.cap*1.25&&+f.cap!==1) out.push(['cap','warn','차량 적재('+v.cap+'톤)보다 많음']);
-  if(st[0]==='bad') out.push(['_','warn','같은 날 같은 차량, 같은 노선 운행이 이미 운행일보에 있음']);
-  if(st[0]==='warn') out.push(['_','info',st[1]]);
-  if(st[0]==='mute'&&!out.some(x=>x[1]==='bad')) out.push(['_','bad',st[1]]);
+function slipClientCands(row, useItem=true){ const m=new Map(); const ok=x=>x.load===row.load&&x.unload===row.unload&&(!useItem||!row.item||x.item===row.item);
+  rates.filter(r=>!r.end&&ok(r)).forEach(r=>m.set(r.client,(m.get(r.client)||0)+5)); [...baseTrips,...addedTrips].filter(ok).forEach(t=>m.set(t.client,(m.get(t.client)||0)+1));
+  const out=[...m.entries()].filter(([c])=>c).sort((a,b)=>b[1]-a[1]).map(x=>x[0]); return !out.length&&useItem&&row.item?slipClientCands(row,false):out }
+function slipGuess(row){ row.clientAuto=true; row.cands=[]; if(!(row.load&&row.unload)){ row.client=''; return }
+  const c=slipClientCands(row); row.cands=c.slice(0,6);
+  if(c.length===1){ row.client=c[0]; row.fix.client='납품처 빈칸: 노선으로 추천' }
+  else { row.client=''; row.fix.client=c.length?'납품처 빈칸: 이 노선 거래처 '+c.length+'곳 중 골라 주세요':'납품처 빈칸: 이 노선 기록 없음, 직접 입력' } }
+const slipTripRow=(s,row)=>({date:row.date||'',corp:s.h.corp||'덕포',car:s.h.car,carText:s.h.carText,client:row.client,load:row.load,unload:row.unload,item:row.item,cap:row.cap,cnt:+row.cnt||0,sell:row.sell,buy:row.buy,fee:row.fee,note2:row.note2});
+function slipRowRate(s,row){ if(!(row.client&&row.load&&row.unload&&row.item)) return; const r=slipTripRow(s,row); const keep=+row.cap; fillRate(r,true); row.cap=keep||r.cap; row.sell=r.sell; row.buy=r.buy; row.fee=r.fee }
+function slipApplySheet(s, S){
+  const h=s.h; h.driver=slipStr(S.driver); if(S.corp){ const c=slipStr(S.corp); h.corp=(c==='경일'?'경일산업':isHQ(c)||vendors.includes(c)?c:'덕포') }
+  const hd=slipDate(S.date,null); h.date=hd||''; if(hd===null&&slipStr(S.date)) s.hfix='읽은 날짜 "'+slipStr(S.date)+'"';
+  slipSetCar(s, S.car); s.hlow=(S.unsure||[]).filter(k=>k==='date'||k==='car');
+  let prev=null, d=h.date;
+  s.rows=(S.rows||[]).filter(x=>x&&['date','client','load','unload','item','qty','note'].some(k=>slipStr(x[k]))).map(x=>{
+    const raw={}; ['date','client','load','unload','item','qty','note'].forEach(k=>raw[k]=slipStr(x[k]));
+    if(!raw.date&&raw.client&&slipLooksDate(raw.client)){ raw.date=raw.client; raw.client='' }
+    const row=slipRowBlank({raw, low:(x.unsure||[]).map(k=>k==='qty'?'cap':k), off:!!x.struck});
+    if(raw.date&&!slipIsDitto(raw.date)){ const dd=slipDate(raw.date,d||null); if(dd) d=dd; else row.fix.date='읽은 날짜 "'+raw.date+'"' }
+    row.date=d||'';
+    const carry=k=>prev&&(!raw[k]||slipIsDitto(raw[k]));
+    const allCarry=['load','unload','item'].every(carry);
+    ['load','unload','item'].forEach(k=>{ if(carry(k)){ row[k]=prev[k]; return } const m=slipMatch(k,raw[k],row); row[k]=m.v; if(m.note) row.fix[k]=m.note });
+    if(raw.client&&!slipIsDitto(raw.client)){ const m=slipMatch('client',raw.client,row); row.client=m.v; if(m.note) row.fix.client=m.note }
+    else if(prev&&(allCarry||slipIsDitto(raw.client))){ row.client=prev.client; row.clientAuto=prev.clientAuto; row.cands=prev.cands }
+    else slipGuess(row);
+    const q=slipQty(raw.qty); if(q){ row.cap=q.cap; row.cnt=q.cnt } else if(raw.qty&&slipIsDitto(raw.qty)&&prev){ row.cap=prev.cap; row.cnt=prev.cnt } else if(raw.qty) row.fix.cap='읽은 수량 "'+raw.qty+'"';
+    row.note2=raw.note.replace(/01[016789][-\s]?\d{3,4}[-\s]?\d{4}/g,'').replace(/^[✓✔vV/]+$/,'').trim();
+    slipRowRate(s,row); prev=row; return row });
+  const F=S.fuel||{}, num=v=>{ const t=String(v??'').replace(/[^\d.]/g,''); return t===''?'':+t };
+  s.fuel={date:(s.rows[0]&&s.rows[0].date)||h.date||'',diesel:num(F.diesel),urea:num(F.urea),station:slipStr(F.station),etc:slipStr(F.etc)};
+  s.memo=slipStr(S.memo) }
+function slipLearn(k, rawv, val){ const n=nospace(rawv); if(!n||n===nospace(val)||!slipAllNames(k).includes(val)) return; if(slipAlias[k]&&slipAlias[k][n]===val) return;
+  slipAlias={...slipAlias,[k]:{...(slipAlias[k]||{}),[n]:val}}; saveSlipAlias() }
+function slipHeadIssues(s){ const h=s.h, out=[]; if(!h.car) out.push(['car',h.carText?(findVeh(h.carText).length?'차량을 골라 주세요':'미등록 차량 (차량 관리에서 등록)'):'차량번호가 비어 있음']); return out }
+function slipRowIssues(s,row){ if(row.off) return []; const out=[];
+  SLIP_RK.forEach(k=>{ if(!((k==='cap'||k==='cnt')?+row[k]:row[k])) out.push([k,'bad',(FIELD_LABEL[k]||k)+' 비어 있음']) });
+  if(row.client&&!isClient(row.client)) out.push(['client','bad','미등록 거래처 (거래처 관리에서 등록)']);
+  if(row.date&&isLocked(row.date.slice(0,7))) out.push(['date','bad',row.date.slice(0,7)+' 마감 잠금된 달']);
+  if(row.date&&row.date>todayStr()) out.push(['date','warn','오늘 이후 날짜']);
+  if(+row.cap>45) out.push(['cap','warn','수량이 너무 큼 (톤, ㎥ 확인)']);
+  if(s.h.car&&!out.some(x=>x[1]==='bad')){ const r=slipTripRow(s,row), st=rowStatus(r);
+    if(st[0]==='mute') out.push(['_','bad',st[1]]); else if(st[0]==='bad') out.push(['_','warn','같은 날 같은 차량, 같은 노선, 같은 수량 운행이 이미 운행일보에 있음']); else if(st[0]==='warn') out.push(['_','info',st[1]]) }
   return out }
-const slipNeedOk=s=>SLIP_REQ.filter(k=>!s.ok[k]);
-function slipTrip(s){ return s.trip?addedTrips.find(t=>t.id===s.trip):null }
+const slipActive=s=>(s.rows||[]).filter(r=>!r.off);
+function slipTrips(s){ return (s.rows||[]).map(r=>r.trip&&addedTrips.find(t=>t.id===r.trip)).filter(Boolean) }
 function slipCounts(){ const c={check:0,read:0,done:0,skip:0,all:slips.length}; slips.forEach(s=>c[s.status]=(c[s.status]||0)+1); return c }
 function slipDashLine(){ const c=slipCounts(); if(!c.check&&!c.read) return ''; return '<div class="note" style="margin-bottom:12px;display:flex;align-items:center;gap:10px"><span>확인 기다리는 운송장 사진 <b>'+(c.check+c.read)+'장</b></span><button class="btn sm" onclick="go(\'slips\')">운송장 확인</button></div>' }
 function slipNav(){ const n=$('#navSlip'); if(n){ const c=slipCounts(); n.textContent=c.check+c.read; n.style.display=(c.check+c.read)?'':'none' } }
 const slipVis=()=>slips.filter(s=>slipFilter==='all'?true:slipFilter==='check'?(s.status==='check'||s.status==='read'):s.status===slipFilter).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0);
+const slipFuelList=()=>slips.filter(s=>s.status==='done'&&s.fuel&&(+s.fuel.diesel||+s.fuel.urea)).map(s=>({s,date:s.fuel.date||s.h.date||s.date||'',car:s.h.car,diesel:+s.fuel.diesel||0,urea:+s.fuel.urea||0,station:s.fuel.station||'',etc:s.fuel.etc||''})).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
 
 pages.slips = () => {
-  const c=slipCounts(), vis=slipVis(); if(!vis.find(s=>s.id===slipCur)) slipCur=vis[0]?.id||null;
-  const p=SLIP_OCR.provider();
+  const c=slipCounts(), vis=slipVis(); if(slipFilter!=='fuel'&&!vis.find(s=>s.id===slipCur)) slipCur=vis[0]?.id||null;
+  const p=SLIP_OCR.provider(), fl=slipFuelList();
   const chip=(k,l,n)=>'<button class="btn sm '+(slipFilter===k?'pri':'')+'" onclick="slipFilter=\''+k+'\';slipCur=null;render()">'+l+' '+n+'</button>';
-  return header('운송장 확인','기사님이 보낸 운송장 사진을 한꺼번에 올리면 칸이 채워집니다. 사진과 칸을 나란히 보며 맞는지 확인하고 [확인 완료]를 누르면 운행일보에 바로 들어갑니다.',
+  return header('운송장 확인','기사님 운행일보 사진을 올리면 한 장의 운행 줄이 모두 채워집니다. 사진과 줄을 나란히 보며 확인하고 [확인 완료]를 누르면 운행일보에 한꺼번에 들어갑니다. 주유량과 요소수도 함께 기록됩니다.',
     (!slipCanEdit()?'':'<label class="btn pri" style="cursor:pointer">운송장 사진 올리기<input type="file" id="slipFile" accept="image/*" multiple style="display:none" onchange="slipUpload(this.files);this.value=\'\'"></label>'))+
-  '<div class="note" style="margin-bottom:10px;font-size:12.5px">자동 읽기: <b>'+esc(SLIP_OCR.label(p))+'</b>. '+(p==='demo'?'화면 시험용으로 기존 운행 값을 넣고 일부 칸을 일부러 틀리게 합니다. 실제 운송장 샘플을 받으면 읽기 서비스를 연결합니다. ':p==='none'?'운송장 샘플을 받으면 읽기 서비스를 연결합니다. ':'')+(SRV?'사진은 서버(회사 구글 드라이브, 공유하지 않는 폴더)에 저장되어 다른 컴퓨터에서도 보입니다.':'사진은 지금 이 컴퓨터(브라우저)에만 저장됩니다.')+(SRV&&role()==='admin'&&SRV.ocr?' <span class="muted">이번 달 자동 읽기 '+(SRV.ocr.used||0)+'건 / 상한 '+(SRV.ocr.limit||0)+'건 <a href="#" onclick="slipOcrLimit();return false">상한 바꾸기</a></span>':'')+(slipCanEdit()?'':' <b>회계 역할은 보기만 됩니다.</b>')+'</div>'+
-  (slips.length?'<div class="slipChips">'+chip('check','확인 필요',c.check+c.read)+chip('done','입력됨',c.done)+chip('skip','버림',c.skip)+chip('all','전체',c.all)+'</div>':'')+
-  (!slips.length?'<div class="slipDrop" id="slipDrop"><div style="font-size:16px;font-weight:700;margin-bottom:6px">운송장 사진을 여기에 끌어다 놓으세요</div><div>여러 장을 한 번에 올릴 수 있습니다. 카톡 PC판에서 사진을 저장한 뒤 올리거나, 휴대폰에서는 [운송장 사진 올리기]로 앨범에서 고르면 됩니다.</div></div>':
+  '<div class="note" style="margin-bottom:10px;font-size:12.5px">자동 읽기: <b>'+esc(SLIP_OCR.label(p))+'</b>. '+(p==='demo'?'화면 시험용으로 기존 운행으로 만든 예시 운행일보를 넣습니다 (실제 사진을 읽지 않음). ':p==='none'?'읽기 서비스를 연결하기 전이라 사진을 보며 직접 입력합니다. ':'')+(SRV?'사진은 서버(회사 구글 드라이브, 공유하지 않는 폴더)에 저장되어 다른 컴퓨터에서도 보입니다.':'사진은 지금 이 컴퓨터(브라우저)에만 저장됩니다.')+(SRV&&role()==='admin'&&SRV.ocr?' <span class="muted">이번 달 자동 읽기 '+(SRV.ocr.used||0)+'장 / 상한 '+(SRV.ocr.limit||0)+'장 <a href="#" onclick="slipOcrLimit();return false">상한 바꾸기</a></span>':'')+(slipCanEdit()?'':' <b>회계 역할은 보기만 됩니다.</b>')+'</div>'+
+  (slips.length?'<div class="slipChips">'+chip('check','확인 필요',c.check+c.read)+chip('done','입력됨',c.done)+chip('skip','버림',c.skip)+chip('all','전체',c.all)+'<span style="width:10px"></span>'+chip('fuel','주유 기록',fl.length)+'</div>':'')+
+  (slipFilter==='fuel'?slipFuelHtml(fl):
+   !slips.length?'<div class="slipDrop" id="slipDrop"><div style="font-size:16px;font-weight:700;margin-bottom:6px">운행일보 사진을 여기에 끌어다 놓으세요</div><div>여러 장을 한 번에 올릴 수 있습니다. 카톡 PC판에서 사진을 저장한 뒤 올리거나, 휴대폰에서는 [운송장 사진 올리기]로 앨범에서 고르면 됩니다.</div></div>':
    !vis.length?'<div class="slipDrop" id="slipDrop">이 목록은 비어 있습니다. 사진을 끌어다 놓아도 됩니다.</div>':
    '<div class="slipWrap" id="slipDrop"><div class="slipList" id="slipList">'+slipListHtml(vis)+'</div><div><div class="slipBar" id="slipBar"></div><div class="slipView" id="slipView"><img id="slipBig" alt="운송장 사진"></div></div><div class="slipForm" id="slipForm">'+slipFormHtml()+'</div></div>');
 };
-function slipListHtml(vis){ return vis.map((s,i)=>{ const st=SLIP_ST[s.status]||['mute',s.status]; const t=s.status==='done'&&!slipTrip(s);
+function slipFuelHtml(fl){ if(!fl.length) return '<div class="slipDrop">확인 완료한 운행일보에 주유량이나 요소수가 적혀 있으면 여기에 모입니다.</div>';
+  const sumBy=new Map(); fl.forEach(x=>{ const k=x.date.slice(0,7)+'|'+x.car; const o=sumBy.get(k)||{month:x.date.slice(0,7),car:x.car,n:0,diesel:0,urea:0}; o.n++; o.diesel+=x.diesel; o.urea+=x.urea; sumBy.set(k,o) });
+  const sums=[...sumBy.values()].sort((a,b)=>a.month<b.month?1:a.month>b.month?-1:carLabel(a.car).localeCompare(carLabel(b.car)));
+  const f1=v=>v?(Math.round(v*10)/10).toLocaleString():'';
+  return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">월별 차량 합계</h3><button class="btn sm" onclick="slipFuelCsv()">CSV 내보내기</button></div>'+
+   '<div class="tbl-wrap mt"><table class="dense"><thead><tr><th>월</th><th>차량</th><th>차주</th><th class="num">기록</th><th class="num">주유량(L)</th><th class="num">요소수(L)</th></tr></thead><tbody>'+
+   sums.map(o=>'<tr><td>'+esc(o.month)+'</td><td>'+esc(carLabel(o.car))+'</td><td>'+esc(veh(o.car)?.owner||'')+'</td><td class="num">'+o.n+'</td><td class="num">'+f1(o.diesel)+'</td><td class="num">'+f1(o.urea)+'</td></tr>').join('')+'</tbody></table></div></div>'+
+   '<div class="card mt"><h3>주유 기록 (운행일보 사진 기준)</h3><div class="tbl-wrap"><table class="dense"><thead><tr><th>일자</th><th>차량</th><th>성명</th><th class="num">주유량(L)</th><th class="num">요소수(L)</th><th>주유소</th><th>유류기타</th><th></th></tr></thead><tbody>'+
+   fl.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(carLabel(x.car))+'</td><td>'+esc(x.s.h.driver||'')+'</td><td class="num">'+f1(x.diesel)+'</td><td class="num">'+f1(x.urea)+'</td><td>'+esc(x.station)+'</td><td>'+esc(x.etc)+'</td><td><button class="slipTag" onclick="slipViewer(\''+esc(x.s.id)+'\')">운송장 보기</button></td></tr>').join('')+'</tbody></table></div></div>' }
+function slipFuelCsv(){ downloadCSV('주유기록.csv',['일자','차량','차주','성명','주유량(L)','요소수(L)','주유소','유류기타','사진 파일'],slipFuelList().map(x=>[x.date,carLabel(x.car),veh(x.car)?.owner||'',x.s.h.driver||'',x.diesel||'',x.urea||'',x.station,x.etc,x.s.name])) }
+function slipListHtml(vis){ return vis.map((s,i)=>{ const st=SLIP_ST[s.status]||['mute',s.status]; const n=slipActive(s).length, gone=s.status==='done'&&slipTrips(s).length<(s.rows||[]).filter(r=>r.trip).length;
+  const d=(s.rows||[]).map(r=>r.date).filter(Boolean).sort(); const dl=d.length?d[0].slice(5)+(d[d.length-1]!==d[0]?'~'+d[d.length-1].slice(8):''):s.at.slice(5,10);
   return '<div class="slipItem '+(s.id===slipCur?'on':'')+'" data-id="'+s.id+'" onclick="slipGo(\''+s.id+'\')">'+(slipThumb[s.id]?'<img src="'+slipThumb[s.id]+'">':'<div class="ph" data-th="'+s.id+'"></div>')+
-    '<div class="tx"><b>'+(i+1)+'. '+esc(s.f.date?s.f.date.slice(5):s.at.slice(5,10))+' '+esc(s.f.car?carLabel(s.f.car):s.f.carText||'')+'</b>'+esc(s.f.client||s.name).slice(0,14)+'<br><span class="tag t-'+(t?'bad':st[0])+'">'+(t?'운행 삭제됨':st[1])+'</span></div></div>' }).join('') }
-function slipFormHtml(){ const s=slips.find(x=>x.id===slipCur); if(!s) return '';
-  if(s.status==='read') return '<p class="muted">읽는 중...</p>';
-  const f=s.f, iss=slipIssues(s), low=new Set(s.ocr?.low||[]), ro=s.status!=='check'||!slipCanEdit(), ed=slipCanEdit();
-  const errOf=k=>iss.filter(x=>x[0]===k);
-  const dl=(k)=>'<datalist id="sdl_'+k+'">'+slipNames(k,f).slice(0,80).map(v=>'<option value="'+esc(v)+'">').join('')+'</datalist>';
-  const field=(k,l)=>{ const e=errOf(k), bad=e.some(x=>x[1]==='bad'), req=SLIP_REQ.includes(k);
-    const cls=bad?'err':low.has(k)&&!s.ok[k]?'low':s.ok[k]&&req?'okd':'';
-    let inp; const dis=ro?' disabled':'';
-    if(k==='date') inp='<input type="date" data-k="date" value="'+esc(f.date)+'"'+dis+'>';
-    else if(k==='corp') inp='<select data-k="corp"'+dis+'>'+[...HQ,...vendors].map(c=>'<option '+(c===f.corp?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>';
-    else if(k==='car'){ const m=!f.car&&f.carText?findVeh(f.carText):[]; inp='<input type="text" data-k="car" list="sdl_car" value="'+esc(f.car?carLabel(f.car):f.carText)+'" placeholder="뒷번호 4자리"'+dis+'>'+(m.length>1&&!ro?'</div><div class="r" style="margin-top:4px;flex-wrap:wrap">'+m.map(v=>'<button class="btn sm" onclick="slipPickCar(\''+v.id+'\')">'+esc(plateOf(v))+' '+esc(v.owner||'')+'</button>').join(''):'') }
-    else if(k==='cap'||k==='cnt') inp='<input type="number" step="any" data-k="'+k+'" value="'+esc(f[k])+'"'+dis+'>';
-    else inp='<input type="text" data-k="'+k+'" '+(['client','load','unload','item'].includes(k)?'list="sdl_'+k+'"':'')+' value="'+esc(f[k])+'"'+dis+'>';
-    const ocrV=s.ocr&&s.ocr.fields[k]!=null&&s.ocr.fields[k]!==''?String(s.ocr.fields[k]):'';
-    const cur=k==='car'?(f.car?carLabel(f.car):f.carText):String(f[k]??'');
-    const hint=[s.fix[k]||'', ocrV&&ocrV.trim()!==cur.trim()&&!s.fix[k]?'읽은 값: '+ocrV:'', ...e.map(x=>x[2])].filter(Boolean).join(' / ');
-    return '<div class="sf '+cls+'"><label class="l"><span>'+l+(req?'':' <span class="muted">(선택)</span>')+'</span>'+(low.has(k)&&!s.ok[k]?'<span class="tag t-warn">잘 안 보임</span>':'')+'</label><div class="r">'+inp+
-      (req&&!ro?'<label class="okc" title="사진과 같으면 체크"><input type="checkbox" data-ok="'+k+'" '+(s.ok[k]?'checked':'')+'>확인</label>':'')+'</div>'+(hint?'<div class="hint">'+esc(hint)+'</div>':'')+'</div>' };
-  const need=slipNeedOk(s), bad=iss.filter(x=>x[1]==='bad'), gen=iss.filter(x=>x[0]==='_');
-  const rate=(f.client&&f.load&&f.unload&&f.item)?rowRate(slipRow(s)):null;
-  const t=slipTrip(s);
-  return '<datalist id="sdl_car">'+vehicles.filter(v=>v.active!==false).map(v=>'<option value="'+esc(plateOf(v))+'">'+esc(v.owner||'')+'</option>').join('')+'</datalist>'+['client','load','unload','item'].map(dl).join('')+
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>'+esc(s.name)+'</b><span class="tag t-'+(SLIP_ST[s.status]||['mute'])[0]+'">'+(SLIP_ST[s.status]||['',s.status])[1]+'</span></div>'+
+    '<div class="tx"><b>'+(i+1)+'. '+esc(dl)+' '+esc(s.h.car?carLabel(s.h.car):s.h.carText||'')+'</b>'+(s.status==='read'?'':'운행 '+n+'건'+((+s.fuel?.diesel||+s.fuel?.urea)?', 주유':''))+'<br><span class="tag t-'+(gone?'bad':st[0])+'">'+(gone?'운행 삭제됨':st[1])+'</span></div></div>' }).join('') }
+function slipFormHtml(){ const s=slipCurS(); if(!s) return '';
+  if(s.status==='read') return '<p class="muted">읽는 중... (운행일보 한 장에 수십 초 걸릴 수 있습니다)</p>';
+  const ro=s.status!=='check'||!slipCanEdit(), ed=slipCanEdit(), dis=ro?' disabled':'', h=s.h, hi=slipHeadIssues(s), hlow=new Set(s.hlow||[]);
+  const inp=(f,type,val,attrs,cls)=>'<input type="'+type+'" data-f="'+f+'" '+attrs+' value="'+esc(val??'')+'"'+(cls?' class="'+cls+'"':'')+dis+(type==='number'?' step="any"':'')+'>';
+  const dl=k=>'<datalist id="sdl_'+k+'">'+slipAllNames(k).slice(0,150).map(v=>'<option value="'+esc(v)+'">').join('')+'</datalist>';
+  const carM=!h.car&&h.carText?findVeh(h.carText.replace(/\D/g,'').slice(-4)):[];
+  const hcls=hi.length?'err':!s.hok&&hlow.size?'low':s.hok?'okd':'';
+  let o='<datalist id="sdl_car">'+vehicles.filter(v=>v.active!==false).map(v=>'<option value="'+esc(plateOf(v))+'">'+esc(v.owner||'')+'</option>').join('')+'</datalist>'+['client','load','unload','item'].map(dl).join('')+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(s.name)+'</b><span class="tag t-'+(SLIP_ST[s.status]||['mute'])[0]+'">'+(SLIP_ST[s.status]||['',s.status])[1]+'</span></div>'+
     '<div class="muted" style="font-size:11.5px;margin-bottom:8px">올림 '+esc(s.at)+' '+esc(s.by)+(s.ocr?' / 읽음 '+esc(SLIP_OCR.label(s.ocr.by)):'')+(s.doneAt?' / 입력 '+esc(s.doneAt)+' '+esc(s.doneBy||''):'')+'</div>'+
-    SLIP_F.map(([k,l])=>field(k,l)).join('')+
-    '<div class="sf" style="background:var(--line2)"><label class="l"><span>단가</span><span class="tag t-'+(rate?'ok':'warn')+'">'+(rate?'단가표 자동':'단가표 없음')+'</span></label><div class="r"><input type="number" data-k="sell" value="'+esc(f.sell)+'" placeholder="매출단가" title="매출단가"'+(ro?' disabled':'')+'><input type="number" data-k="buy" value="'+esc(f.buy)+'" placeholder="운반단가" title="운반단가"'+(ro?' disabled':'')+'></div></div>'+
-    gen.map(x=>'<div class="note" style="margin:6px 0;font-size:12.5px;'+(x[1]==='bad'?'background:var(--bad-soft)':x[1]==='warn'?'background:var(--warn-soft)':'')+'">'+esc(x[2])+'</div>').join('')+
-    (s.status==='check'&&ed?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+
-      '<button class="btn" onclick="slipAllOk()" title="필수 칸을 모두 확인으로 표시">모두 확인</button>'+
-      '<button class="btn pri" style="flex:1" onclick="slipCommit()" '+(need.length||bad.length?'disabled title="'+esc([need.length?'확인 안 한 칸: '+need.map(k=>FIELD_LABEL[k]||k).join(', '):'',bad.length?bad.map(x=>x[2]).join(', '):''].filter(Boolean).join(' / '))+'"':'')+'>확인 완료, 운행일보에 입력</button></div>'+
-      '<div class="muted" style="font-size:11.5px;margin-top:6px">'+(need.length?'확인 안 한 칸 '+need.length+'개. ':'')+'엔터: 다음 칸 / Ctrl+엔터: 확인 완료 / Alt+화살표: 이전, 다음 사진</div>'+
-      '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm" onclick="slipRead(slips.find(x=>x.id===slipCur))">다시 읽기</button><button class="btn sm" onclick="slipSkip()">버림</button></div>':'')+
-    (s.status==='done'?'<div style="display:flex;gap:6px;margin-top:10px">'+(t?(ed?'<button class="btn" onclick="slipUndo()">입력 취소</button>':'')+'<button class="btn" onclick="go(\'trips\')">운행일보 보기</button>':'<span class="muted">운행일보에서 이 운행이 삭제됐습니다.</span>'+(ed?'<button class="btn sm" onclick="slipReopen()">다시 확인</button>':''))+'</div>':'')+
-    (s.status==='skip'?'<div class="note" style="margin-top:10px">버린 이유: '+esc(s.skipWhy||'')+'</div><div style="display:flex;gap:6px;margin-top:6px">'+(ed?'<button class="btn sm" onclick="slipReopen()">되살리기</button>':'')+(role()==='admin'?'<button class="btn sm" onclick="slipDelete()">사진 삭제</button>':'')+'</div>':'') }
+    '<div class="sh '+hcls+'"><div class="srh"><b>운행일보 머리</b>'+(hlow.size&&!s.hok?'<span class="tag t-warn">잘 안 보임</span>':'')+'<span style="flex:1"></span>'+(!ro?'<label class="okc"><input type="checkbox" data-hok="1" '+(s.hok?'checked':'')+'>확인</label>':'')+'</div>'+
+    '<div class="srg"><label class="w2">일자'+inp('h:date','date',h.date,'data-h="date"')+'</label><label class="w2">차량번호'+inp('h:car','text',h.car?carLabel(h.car):h.carText,'data-h="car" list="sdl_car" placeholder="뒷번호 4자리"',hlow.has('car')&&!s.hok?'lw':hi.length?'er':'')+'</label><label class="w2">성명'+inp('h:driver','text',h.driver,'data-h="driver"')+'</label>'+
+    '<label class="w2">매입처<select data-f="h:corp" data-h="corp"'+dis+'>'+[...HQ,...vendors].map(c=>'<option '+(c===h.corp?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'+(h.car?'<div class="w4 muted" style="font-size:11.5px;align-self:end;padding-bottom:6px">'+esc(veh(h.car)?.owner||'')+'</div>':'')+'</div>'+
+    (carM.length>1&&!ro?'<div class="r" style="margin-top:4px;flex-wrap:wrap;display:flex;gap:4px">'+carM.map(v=>'<button class="btn sm" onclick="slipPickCar(\''+esc(v.id)+'\')">'+esc(plateOf(v))+' '+esc(v.owner||'')+'</button>').join('')+'</div>':'')+
+    ([s.hfix,...hi.map(x=>x[1])].filter(Boolean).length?'<div class="hint">'+esc([s.hfix,...hi.map(x=>x[1])].filter(Boolean).join(' / '))+'</div>':'')+'</div>';
+  s.rows.forEach((row,i)=>{ const iss=slipRowIssues(s,row), bad=iss.filter(x=>x[1]==='bad'), low=new Set(row.low||[]);
+    const ek=new Set(iss.filter(x=>x[1]==='bad').map(x=>x[0]));
+    const cls=row.off?'off':bad.length?'err':row.ok?'okd':low.size?'low':'';
+    const c=k=>ek.has(k)?'er':low.has(k)&&!row.ok?'lw':'';
+    const f=(k,type,extra)=>inp('r:'+i+':'+k,type,row[k],'data-r="'+i+'" data-k="'+k+'" '+(extra||''),c(k));
+    const tr=row.trip&&addedTrips.find(t=>t.id===row.trip);
+    o+='<div class="sr '+cls+'"><div class="srh"><b>'+(i+1)+'번 줄</b>'+(low.size&&!row.ok&&!row.off?'<span class="tag t-warn">잘 안 보임</span>':'')+(row.trip?'<span class="tag t-'+(tr?'ok':'bad')+'">'+(tr?'운행일보에 있음':'운행 삭제됨')+'</span>':'')+'<span style="flex:1"></span>'+
+      (!ro?(row.off?'':'<label class="okc"><input type="checkbox" data-rok="'+i+'" '+(row.ok?'checked':'')+'>확인</label>')+'<button class="btn sm" onclick="slipRowOff('+i+')" title="줄 긋기 등으로 운행이 아닌 줄">'+(row.off?'되살리기':'제외')+'</button><button class="btn sm" onclick="slipRowDel('+i+')" title="줄 지우기">삭제</button>':'')+'</div>';
+    if(row.off){ o+='<div class="muted" style="font-size:12px">제외한 줄 (운행일보에 넣지 않음)'+(row.raw&&row.raw.load?': '+esc([row.raw.load,row.raw.unload,row.raw.item,row.raw.qty].join(' / ')):'')+'</div></div>'; return }
+    o+='<div class="srg"><label class="w2">일자'+f('date','date')+'</label><label class="w4">매출처'+f('client','text','list="sdl_client"')+'</label>'+
+      '<label class="w2">상차지'+f('load','text','list="sdl_load"')+'</label><label class="w2">하차지'+f('unload','text','list="sdl_unload"')+'</label><label class="w2">품명'+f('item','text','list="sdl_item"')+'</label>'+
+      '<label>적재'+f('cap','number')+'</label><label>대수'+f('cnt','number')+'</label><label class="w2">매출단가'+f('sell','number')+'</label><label class="w2">운반단가'+f('buy','number')+'</label></div>'+
+      (!row.client&&row.cands&&row.cands.length&&!ro?'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px"><span class="muted" style="font-size:11.5px;align-self:center">이 노선 거래처:</span>'+row.cands.map(cn=>'<button class="btn sm" onclick="slipPickClient('+i+',\''+esc(cn).replace(/'/g,'&#39;')+'\')">'+esc(cn)+'</button>').join('')+'</div>':'');
+    const raw=row.raw||{}; const rawTxt=['납품처 '+(raw.client||'-'),raw.date?'날짜 '+raw.date:'','상차 '+(raw.load||'-'),'하차 '+(raw.unload||'-'),'품목 '+(raw.item||'-'),'수량 '+(raw.qty||'-'),raw.note?'비고 '+raw.note:''].filter(Boolean).join(' / ');
+    const hints=[...Object.values(row.fix||{}),...iss.map(x=>x[2])].filter(Boolean);
+    o+=(s.ocr&&Object.values(raw).some(Boolean)?'<div class="hint">사진 글자: '+esc(rawTxt)+'</div>':'')+(hints.length?'<div class="hint'+(bad.length?' bad':'')+'">'+esc([...new Set(hints)].join(' / '))+'</div>':'')+'</div>' });
+  if(!ro) o+='<button class="btn sm" style="width:100%;margin:2px 0 8px" onclick="slipRowAdd()">+ 줄 추가</button>';
+  const fu=s.fuel||slipFuelBlank();
+  o+='<div class="sh"><div class="srh"><b>주유</b><span class="muted" style="font-size:11.5px">운행일보 아래쪽 주유 칸</span></div><div class="srg">'+
+    '<label class="w2">주유 일자'+inp('fu:date','date',fu.date,'data-fu="date"')+'</label><label class="w2">주유량(L)'+inp('fu:diesel','number',fu.diesel,'data-fu="diesel"')+'</label><label class="w2">요소수(L)'+inp('fu:urea','number',fu.urea,'data-fu="urea"')+'</label>'+
+    '<label class="w2">주유소'+inp('fu:station','text',fu.station,'data-fu="station"')+'</label><label class="w4">유류기타'+inp('fu:etc','text',fu.etc,'data-fu="etc"')+'</label><label class="w6">MEMO'+inp('memo','text',s.memo,'data-memo="1"')+'</label></div></div>';
+  const act=slipActive(s), need=act.filter(r=>!r.ok).length+(s.hok?0:1), bad=hi.length+act.reduce((a,r)=>a+slipRowIssues(s,r).filter(x=>x[1]==='bad').length,0);
+  if(s.status==='check'&&ed) o+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="slipAllOk()" title="머리와 모든 줄을 확인으로 표시">모두 확인</button>'+
+    '<button class="btn pri" style="flex:1" onclick="slipCommit()" '+(need||bad||!act.length?'disabled title="'+esc([need?'확인 안 한 곳 '+need+'개':'',bad?'고칠 곳 '+bad+'개':'',!act.length?'입력할 줄 없음':''].filter(Boolean).join(' / '))+'"':'')+'>확인 완료, 운행 '+act.length+'건 입력</button></div>'+
+    '<div class="muted" style="font-size:11.5px;margin-top:6px">'+(need?'확인 안 한 곳 '+need+'개. ':'')+'엔터: 다음 칸 / Ctrl+엔터: 확인 완료 / Alt+화살표: 이전, 다음 사진</div>'+
+    '<div style="display:flex;gap:6px;margin-top:10px"><button class="btn sm" onclick="slipRead(slipCurS())">다시 읽기</button><button class="btn sm" onclick="slipSkip()">버림</button></div>';
+  const trs=slipTrips(s);
+  if(s.status==='done') o+='<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">'+(trs.length?(ed?'<button class="btn" onclick="slipUndo()">입력 취소</button>':'')+'<button class="btn" onclick="go(\'trips\')">운행일보 보기</button>':'<span class="muted">운행일보에서 이 운행들이 삭제됐습니다.</span>'+(ed?'<button class="btn sm" onclick="slipReopen()">다시 확인</button>':''))+'</div>';
+  if(s.status==='skip') o+='<div class="note" style="margin-top:10px">버린 이유: '+esc(s.skipWhy||'')+'</div><div style="display:flex;gap:6px;margin-top:6px">'+(ed?'<button class="btn sm" onclick="slipReopen()">되살리기</button>':'')+(role()==='admin'?'<button class="btn sm" onclick="slipDelete()">사진 삭제</button>':'')+'</div>';
+  return o }
 function slipGo(id){ slipCur=id; slipZoom=0; slipRot=0; slipRefresh(true) }
 function slipStep(d){ const v=slipVis(); const i=v.findIndex(s=>s.id===slipCur); const n=v[i+d]; if(n) slipGo(n.id) }
-function slipRefresh(img, focusK){ if(page!=='slips'){ slipNav(); return } const vis=slipVis(); const L=$('#slipList'), F=$('#slipForm');
+function slipRefresh(img, focusF){ if(page!=='slips'){ slipNav(); return } const vis=slipVis(); const L=$('#slipList'), F=$('#slipForm');
   if(!L||!F||!vis.find(s=>s.id===slipCur)){ render(); return }
-  L.innerHTML=slipListHtml(vis); const on=L.querySelector('.on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest'});
-  F.innerHTML=slipFormHtml(); slipNav(); slipThumbs(); if(img) slipShow();
-  if(focusK){ const el=F.querySelector('[data-k="'+focusK+'"]'); if(el) el.focus() } }
+  const sc=F.scrollTop; L.innerHTML=slipListHtml(vis); const on=L.querySelector('.on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest'});
+  F.innerHTML=slipFormHtml(); F.scrollTop=sc; slipNav(); slipThumbs(); if(img){ F.scrollTop=0; slipShow() }
+  if(focusF){ const el=F.querySelector('[data-f="'+focusF+'"]'); if(el){ el.focus(); if(el.select&&el.type!=='date') try{ el.select() }catch(e){} } } }
 function slipRender(){ if(page==='slips') render(); else slipNav() }
 async function slipThumbs(){ for(const el of document.querySelectorAll('[data-th]')){ const id=el.dataset.th; await slipImgGet(id,true); if(slipThumb[id]){ const im=document.createElement('img'); im.src=slipThumb[id]; el.replaceWith(im) } } }
 async function slipShow(){ const im=$('#slipBig'), box=$('#slipView'); if(!im||!box||!slipCur) return; const id=slipCur;
@@ -2536,42 +2646,69 @@ function slipFit(){ const im=$('#slipBig'), box=$('#slipView'); if(!im||!box||!i
   const pad=side?Math.abs(im.naturalWidth-im.naturalHeight)*z/2:0; im.style.margin=(pad+4)+'px auto'; im.style.transform='rotate('+slipRot+'deg)' }
 function slipZ(d){ slipZoom=Math.max(-2,Math.min(6,slipZoom+d)); slipFit() }
 function slipOpen(id){ const s=slipImg[id||slipCur]; if(!s) return; const w=window.open(''); if(w) w.document.write('<title>운송장</title><body style="margin:0;background:#222"><img src="'+s+'" style="max-width:none">') }
-function slipPickCar(id){ const s=slips.find(x=>x.id===slipCur); if(!s) return; s.f.car=id; s.f.carText=''; s.fix.car=''; s.ok.car=true; saveSlips(); slipRefresh(false,'corp') }
-function slipAllOk(){ const s=slips.find(x=>x.id===slipCur); if(!s) return; SLIP_REQ.forEach(k=>s.ok[k]=true); saveSlips(); slipRefresh() }
-function slipCommit(){ const s=slips.find(x=>x.id===slipCur); if(!s||s.status!=='check') return;
-  const need=slipNeedOk(s); if(need.length){ toast('사진과 대조하지 않은 칸: '+need.map(k=>FIELD_LABEL[k]||k).join(', ')); return }
-  const iss=slipIssues(s), bad=iss.filter(x=>x[1]==='bad'); if(bad.length){ toast(bad[0][2]); return }
-  const r=slipRow(s); if(isDup(r)&&!confirm('같은 날 같은 차량, 같은 노선 운행이 이미 운행일보에 있습니다. 그래도 입력할까요?')) return;
-  if(r.sell===''||r.buy===''){ fillRate(r,true) }
-  const id='n'+Date.now()+'_s'; const note2=[String(r.note2||'').trim(),'송장확인'].filter(Boolean).join(' ');
-  addedTrips.push({id,row:'',date:r.date,corp:r.corp||'덕포',car:String(r.car).trim(),...routeOf(r),cap:+r.cap,cnt:+r.cnt,sell:+r.sell||0,buy:+r.buy||0,fee:+r.fee||0,note:'',note2,src:'직접입력',by:user()});
+function slipEditable(){ const s=slipCurS(); return s&&s.status==='check'&&slipCanEdit()?s:null }
+function slipPickCar(id){ const s=slipEditable(); if(!s) return; s.h.car=id; s.h.carText=''; s.hfix=''; s.hok=true; s.rows.forEach(r=>slipRowRate(s,r)); saveSlips(); slipRefresh(false,'h:driver') }
+function slipPickClient(i,c){ const s=slipEditable(); if(!s||!s.rows[i]) return; const r=s.rows[i]; r.client=c; r.clientAuto=false; delete r.fix.client; slipRowRate(s,r); saveSlips(); slipRefresh(false,'r:'+i+':cap') }
+function slipRowAdd(){ const s=slipEditable(); if(!s) return; const p=s.rows[s.rows.length-1]; s.rows.push(slipRowBlank(p?{date:p.date,client:p.client,load:p.load,unload:p.unload,item:p.item,cnt:1,cands:p.cands||[],clientAuto:p.clientAuto}:{date:s.h.date})); saveSlips(); slipRefresh(false,'r:'+(s.rows.length-1)+':cap') }
+function slipRowOff(i){ const s=slipEditable(); if(!s||!s.rows[i]) return; s.rows[i].off=!s.rows[i].off; s.rows[i].ok=false; saveSlips(); slipRefresh() }
+function slipRowDel(i){ const s=slipEditable(); if(!s||!s.rows[i]) return; if(s.rows.length===1){ toast('마지막 줄은 지울 수 없습니다. [버림]을 쓰세요'); return } if(Object.values(s.rows[i].raw||{}).some(Boolean)&&!confirm((i+1)+'번 줄을 지울까요?')) return; s.rows.splice(i,1); saveSlips(); slipRefresh() }
+function slipAllOk(){ const s=slipEditable(); if(!s) return; s.hok=!!s.h.car; s.rows.forEach(r=>{ if(!r.off) r.ok=true }); saveSlips(); slipRefresh() }
+function slipRowSet(s,row,k,v){
+  if(['client','load','unload','item'].includes(k)){ const val=slipStr(v), rv=row.raw&&row.raw[k];
+    if(rv&&!slipIsDitto(rv)&&val) slipLearn(k,rv,val);
+    row[k]=val; delete row.fix[k];
+    if(k==='client'){ row.clientAuto=false; delete row.fix.client } else if(row.clientAuto||!row.client){ delete row.fix.client; slipGuess(row) }
+    slipRowRate(s,row) }
+  else if(k==='date') row.date=v;
+  else if(['cap','cnt','sell','buy'].includes(k)){ row[k]=v===''?'':+v; if(k==='cap') delete row.fix.cap }
+  else row[k]=v;
+  row.low=(row.low||[]).filter(x=>x!==k) }
+function slipFlat(s){ s.carNo=s.h.car?carLabel(s.h.car):s.h.carText||''; s.nTrips=(s.rows||[]).filter(r=>r.trip).length; s.tripIds=(s.rows||[]).map(r=>r.trip).filter(Boolean).join(','); s.diesel=s.fuel?s.fuel.diesel:''; s.urea=s.fuel?s.fuel.urea:'' }
+function slipCommit(){ const s=slipEditable(); if(!s) return;
+  const act=slipActive(s); if(!act.length){ toast('입력할 줄이 없습니다'); return }
+  const hi=slipHeadIssues(s); if(hi.length){ toast(hi[0][1]); return }
+  if(!s.hok){ toast('차량번호를 사진과 대조해 [확인]에 체크해 주세요'); return }
+  const nok=act.filter(r=>!r.ok); if(nok.length){ toast(nok.map(r=>s.rows.indexOf(r)+1).join(', ')+'번 줄을 아직 확인하지 않았습니다'); return }
+  for(const r of act){ const b=slipRowIssues(s,r).find(x=>x[1]==='bad'); if(b){ toast((s.rows.indexOf(r)+1)+'번 줄: '+b[2]); return } }
+  const dups=act.filter(r=>isDup(slipTripRow(s,r))); if(dups.length&&!confirm(dups.map(r=>s.rows.indexOf(r)+1).join(', ')+'번 줄과 같은 운행(같은 날, 차량, 노선, 수량)이 이미 운행일보에 있습니다. 그래도 입력할까요?')) return;
+  const t0=Date.now();
+  act.forEach((row,i)=>{ const r=slipTripRow(s,row); if(r.sell===''||r.buy==='') fillRate(r,true);
+    const id='n'+(t0+i)+'_s'; const note2=[String(r.note2||'').trim(),'송장확인'].filter(Boolean).join(' ');
+    addedTrips.push({id,row:'',date:r.date,corp:r.corp||'덕포',car:String(r.car).trim(),...routeOf(r),cap:+r.cap,cnt:+r.cnt,sell:+r.sell||0,buy:+r.buy||0,fee:+r.fee||0,note:'',note2,src:'직접입력',by:user()}); row.trip=id });
   LS.set('added',addedTrips);
-  s.status='done'; s.trip=id; s.date=r.date; s.doneAt=slipNow(); s.doneBy=user(); saveSlips();
+  if(!s.fuel.date) s.fuel.date=act[0].date;
+  s.status='done'; s.date=act.map(r=>r.date).sort()[0]; s.doneAt=slipNow(); s.doneBy=user(); slipFlat(s); saveSlips();
   const next=slipVis().find(x=>x.status==='check'); if(next) slipCur=next.id;
-  const sid=s.id; render(); toastAction('운행일보에 입력했습니다 ('+r.date.slice(5)+' '+carLabel(r.car)+')','되돌리기',()=>{ slipCur=sid; slipUndo(true) }) }
-function slipUndo(quiet){ const s=slips.find(x=>x.id===slipCur); if(!s||s.status!=='done') return; const t=slipTrip(s);
-  if(t&&isLocked(t.date.slice(0,7))){ toast('마감 잠금된 달이라 취소할 수 없습니다'); return }
-  if(!quiet&&!confirm('운행일보에서 이 운행을 빼고 다시 확인 상태로 돌릴까요?')) return;
-  if(t){ addedTrips=addedTrips.filter(x=>x.id!==t.id); LS.set('added',addedTrips) }
-  s.status='check'; s.trip=''; delete s.date; s.doneAt=''; s.doneBy=''; saveSlips(); slipFilter='check'; render(); toast('입력을 취소했습니다') }
-function slipReopen(){ const s=slips.find(x=>x.id===slipCur); if(!s||!slipCanEdit()) return; if(s.date&&isLocked(s.date.slice(0,7))){ toast('마감 잠금된 달이라 다시 열 수 없습니다'); return } s.status='check'; s.trip=''; delete s.date; s.skipWhy=''; saveSlips(); slipFilter='check'; render() }
-function slipSkip(){ const s=slips.find(x=>x.id===slipCur); if(!s||!slipCanEdit()) return; const why=prompt('버리는 이유 (예: 중복 사진, 운송장 아님, 흐려서 다시 요청)',''); if(why===null) return; if(!why.trim()){ toast('이유를 적어 주세요'); return }
+  const sid=s.id, car=carLabel(s.h.car); render(); toastAction('운행일보에 '+act.length+'건 입력했습니다 ('+car+')','되돌리기',()=>{ slipCur=sid; slipUndo(true) }) }
+function slipUndo(quiet){ const s=slipCurS(); if(!s||s.status!=='done'||!slipCanEdit()) return; const ts=slipTrips(s);
+  if(ts.some(t=>isLocked(t.date.slice(0,7)))){ toast('마감 잠금된 달의 운행이 있어 취소할 수 없습니다'); return }
+  if(!quiet&&!confirm('운행일보에서 이 사진으로 넣은 운행 '+ts.length+'건을 빼고 다시 확인 상태로 돌릴까요?')) return;
+  const ids=new Set(ts.map(t=>t.id)); if(ids.size){ addedTrips=addedTrips.filter(x=>!ids.has(x.id)); LS.set('added',addedTrips) }
+  s.rows.forEach(r=>r.trip=''); s.status='check'; delete s.date; s.doneAt=''; s.doneBy=''; slipFlat(s); saveSlips(); slipFilter='check'; render(); toast('입력을 취소했습니다') }
+function slipReopen(){ const s=slipCurS(); if(!s||!slipCanEdit()) return; if(s.date&&isLocked(s.date.slice(0,7))&&slipTrips(s).length){ toast('마감 잠금된 달이라 다시 열 수 없습니다'); return }
+  const ids=new Set(slipTrips(s).map(t=>t.id)); if(ids.size){ if(!confirm('남아 있는 운행 '+ids.size+'건도 운행일보에서 뺍니다. 계속할까요?')) return; addedTrips=addedTrips.filter(x=>!ids.has(x.id)); LS.set('added',addedTrips) }
+  s.rows.forEach(r=>r.trip=''); s.status='check'; delete s.date; s.skipWhy=''; slipFlat(s); saveSlips(); slipFilter='check'; render() }
+function slipSkip(){ const s=slipEditable(); if(!s) return; const why=prompt('버리는 이유 (예: 중복 사진, 운송장 아님, 흐려서 다시 요청)',''); if(why===null) return; if(!why.trim()){ toast('이유를 적어 주세요'); return }
   s.status='skip'; s.skipWhy=why.trim(); s.skipBy=user(); saveSlips(); const n=slipVis()[0]; slipCur=n?n.id:null; render() }
-async function slipDelete(){ const s=slips.find(x=>x.id===slipCur); if(!s||s.status!=='skip'||role()!=='admin') return; if(!confirm(SRV?'이 사진을 서버에서 지웁니다 (드라이브 휴지통으로 이동). 목록에서도 빠집니다.':'이 사진을 이 컴퓨터에서 완전히 지웁니다. 되돌릴 수 없습니다.')) return;
+async function slipDelete(){ const s=slipCurS(); if(!s||s.status!=='skip'||role()!=='admin') return; if(!confirm(SRV?'이 사진을 서버에서 지웁니다 (드라이브 휴지통으로 이동). 목록에서도 빠집니다.':'이 사진을 이 컴퓨터에서 완전히 지웁니다. 되돌릴 수 없습니다.')) return;
   if(SRV){ try{ await api('/api/slipimgdel',{id:s.id}) }catch(e){ toast(e.message); return } }
   await slipDB.del(LSP+s.id).catch(()=>{}); await slipDB.del(LSP+s.id+'_t').catch(()=>{}); delete slipImg[s.id]; delete slipThumb[s.id]; slips=slips.filter(x=>x!==s); saveSlips(); slipCur=null; render() }
-// 운행 목록, 운행 수정 창에서 여는 운송장 사진 보기 창
+// 운행 목록, 운행 수정 창, 주유 기록에서 여는 운송장 사진 보기 창
 let svZ=0, svR=0;
-async function slipViewer(id){ const s=slips.find(x=>x.id===id); if(!s){ toast('운송장 기록을 찾지 못했습니다'); return } svZ=0; svR=0;
-  const t=slipTrip(s), f=s.f||{};
+async function slipViewer(id, tid){ const s=slips.find(x=>x.id===id); if(!s){ toast('운송장 기록을 찾지 못했습니다'); return } svZ=0; svR=0;
+  const h=s.h||{}, fu=s.fuel||{}, row=tid?(s.rows||[]).find(r=>r.trip===tid):null, t=row?addedTrips.find(x=>x.id===tid):null;
+  const rowsHtml=(s.rows||[]).filter(r=>!r.off).map(r=>'<div style="padding:3px 6px;border-radius:6px;'+(r===row?'background:var(--brand-soft);font-weight:700':'')+'">'+esc((r.date||'').slice(5))+' '+esc(r.client||'')+'<br><span class="muted">'+esc(r.load||'')+' → '+esc(r.unload||'')+' / '+esc(r.item||'')+' '+esc(String(r.cap??''))+(+r.cnt>1?'×'+r.cnt:'')+'</span></div>').join('');
   openModal(`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><h2 style="margin:0">운송장 사진</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" onclick="svZ=Math.max(-2,svZ-1);svFit()">축소</button><button class="btn sm" onclick="svZ=Math.min(6,svZ+1);svFit()">확대</button><button class="btn sm" onclick="svZ=0;svFit()">맞춤</button><button class="btn sm" onclick="svR=(svR+90)%360;svFit()">회전</button><button class="btn sm" onclick="slipOpen('${esc(id)}')">새 창</button></div></div>
-   <div style="display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:12px">
+   <div style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px">
     <div class="slipView" id="svBox" style="height:calc(70vh / var(--z,1));min-height:300px"><p id="svMsg" style="color:#fff;padding:20px">사진 불러오는 중...</p><img id="svImg" alt="운송장 사진" style="display:none"></div>
-    <div style="font-size:13px;line-height:1.7">
-     <div><b>${esc(f.date||'')}</b> ${esc(f.car?carLabel(f.car):f.carText||'')}</div><div>${esc(f.client||'')}</div><div class="muted">${esc(f.load||'')} → ${esc(f.unload||'')} / ${esc(f.item||'')} ${f.cap?esc(f.cap)+'톤':''}</div>
+    <div style="font-size:13px;line-height:1.5;overflow:auto;max-height:calc(70vh / var(--z,1))">
+     <div><b>${esc(h.car?carLabel(h.car):h.carText||'')}</b> ${esc(h.driver||'')}</div>
+     <div class="muted" style="font-size:12px;margin:2px 0 6px">이 사진의 운행 ${(s.rows||[]).filter(r=>!r.off).length}건${row?' (선택한 운행 표시)':''}</div>
+     ${rowsHtml}
+     ${(+fu.diesel||+fu.urea)?`<div style="margin-top:6px">주유 ${esc(String(fu.diesel||0))}L, 요소수 ${esc(String(fu.urea||0))}L</div>`:''}
      <hr style="border:0;border-top:1px solid var(--line);margin:8px 0">
      <div class="muted" style="font-size:12px">사진 올림: ${esc(s.by||'')} ${esc(s.at||'')}<br>확인, 입력: ${esc(s.doneBy||'-')} ${esc(s.doneAt||'')}<br>파일: ${esc(s.name||'')}</div>
-     ${t?'':'<div class="note" style="margin-top:8px;font-size:12px">연결된 운행이 운행일보에 없습니다 (삭제되었거나 아직 입력 전).</div>'}
+     ${tid&&!t?'<div class="note" style="margin-top:8px;font-size:12px">연결된 운행이 운행일보에 없습니다.</div>':''}
      <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px"><button class="btn sm" onclick="closeModal();slipCur='${esc(id)}';slipFilter='all';go('slips')">운송장 확인 화면에서 보기</button>${t?`<button class="btn sm" onclick="closeModal();tripModal('${esc(t.id)}')">이 운행 수정</button>`:''}<button class="btn sm" onclick="closeModal()">닫기</button></div>
     </div></div>`);
   const m=$('#modal'); if(m) m.style.maxWidth='1100px';
@@ -2592,17 +2729,24 @@ pages.slips_after = () => {
     window.addEventListener('mousemove',e=>{ if(!d) return; box.scrollLeft=d.l-(e.clientX-d.x)/ZM(); box.scrollTop=d.t-(e.clientY-d.y)/ZM() }); window.addEventListener('mouseup',()=>{ d=null; box.classList.remove('drag') });
     box.addEventListener('wheel',e=>{ if(!e.ctrlKey) return; e.preventDefault(); slipZ(e.deltaY<0?1:-1) },{passive:false}) }
   const F=$('#slipForm'); if(!F) return;
-  F.addEventListener('change',e=>{ const s=slips.find(x=>x.id===slipCur); if(!s||s.status!=='check') return; const el=e.target;
-    if(el.dataset.ok){ s.ok[el.dataset.ok]=el.checked; saveSlips(); slipRefresh(); return }
-    const k=el.dataset.k; if(!k) return; const v=el.value;
-    if(k==='car'){ slipSetCar(s,v) } else if(['client','load','unload','item'].includes(k)){ s.f[k]=v.trim(); delete s.fix[k]; if(k==='client'){ } } else if(k==='date'){ s.f.date=v } else s.f[k]=v;
-    if(['client','load','unload','item','date','corp'].includes(k)) slipRate(s); if(k==='corp'&&!isHQ(s.f.corp)) s.f.fee=0;
-    if(SLIP_REQ.includes(k)) s.ok[k]=true;   // 사람이 사진을 보며 직접 고치거나 입력한 칸은 확인한 것으로 봄
-    saveSlips(); const order=[...SLIP_F.map(x=>x[0]),'sell','buy']; slipRefresh(false, el._next?order[order.indexOf(k)+1]:null) });
+  F.addEventListener('change',e=>{ const s=slipEditable(); if(!s) return; const el=e.target, ds=el.dataset||{};
+    if(ds.hok){ s.hok=el.checked }
+    else if(ds.rok!==undefined){ const row=s.rows[+ds.rok]; if(row) row.ok=el.checked }
+    else if(ds.h){ const k=ds.h, v=el.value;
+      if(k==='car'){ slipSetCar(s,v); s.hok=!!s.h.car; s.rows.forEach(r=>slipRowRate(s,r)) }
+      else if(k==='date'){ const old=s.h.date; s.h.date=v; s.rows.forEach(r=>{ if(!r.date||r.date===old) r.date=v }); if(!s.fuel.date||s.fuel.date===old) s.fuel.date=v }
+      else if(k==='corp'){ s.h.corp=v; s.rows.forEach(r=>slipRowRate(s,r)) }
+      else s.h[k]=v; s.hlow=(s.hlow||[]).filter(x=>x!==k) }
+    else if(ds.fu){ const k=ds.fu; s.fuel[k]=(k==='diesel'||k==='urea')?(el.value===''?'':+el.value):el.value }
+    else if(ds.memo){ s.memo=el.value }
+    else if(ds.r!==undefined&&ds.k){ const row=s.rows[+ds.r]; if(!row) return; slipRowSet(s,row,ds.k,el.value) }
+    else return;
+    saveSlips();
+    const order=[...F.querySelectorAll('input[data-f]:not([type=checkbox]),select[data-f]')].map(x=>x.dataset.f), next=el._next?order[order.indexOf(ds.f)+1]:null; el._next=false;
+    setTimeout(()=>{ const a=document.activeElement; slipRefresh(false, next||(a&&a.dataset&&a.dataset.f)||null) },0) });
   F.addEventListener('keydown',e=>{ const el=e.target;
-    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); el.blur&&el.dispatchEvent(new Event('change',{bubbles:true})); setTimeout(slipCommit,0); return }
-    if(e.key==='Enter'&&el.dataset&&el.dataset.k){ e.preventDefault(); el._next=true; const before=JSON.stringify(slips.find(x=>x.id===slipCur)?.f); el.dispatchEvent(new Event('change',{bubbles:true}));
-      if(JSON.stringify(slips.find(x=>x.id===slipCur)?.f)===before){ const s=slips.find(x=>x.id===slipCur); if(s&&SLIP_REQ.includes(el.dataset.k)){ s.ok[el.dataset.k]=true; saveSlips() } const order=[...SLIP_F.map(x=>x[0]),'sell','buy']; slipRefresh(false, order[order.indexOf(el.dataset.k)+1]) } } });
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); if(el.dataset&&el.dataset.f) el.dispatchEvent(new Event('change',{bubbles:true})); setTimeout(slipCommit,10); return }
+    if(e.key==='Enter'&&el.dataset&&el.dataset.f&&el.tagName==='INPUT'&&el.type!=='checkbox'){ e.preventDefault(); el._next=true; el.dispatchEvent(new Event('change',{bubbles:true})) } });
 };
 document.addEventListener('keydown',e=>{ if(page!=='slips'||!e.altKey) return; if(e.key==='ArrowRight'||e.key==='ArrowDown'){ e.preventDefault(); slipStep(1) } if(e.key==='ArrowLeft'||e.key==='ArrowUp'){ e.preventDefault(); slipStep(-1) } });
 window.addEventListener('resize',()=>{ if(page==='slips') slipFit() });
@@ -2616,7 +2760,7 @@ if(SRV){
   bar.innerHTML='다른 사용자가 내용을 바꿨습니다. <button class="btn sm" onclick="srvReload()">최신 내용 불러오기</button>'; document.body.appendChild(bar);
   srvSnap=srvTake();
   if(!SRV.empty && !SRV.me.must_change){ classifyFresh(); reqSeedIfNeeded() }
-  window.__dk={get:n=>({baseTrips,addedTrips,rates,vehicles,clientsDb,auRows,usRows,srvBusy,srvVer,srvPending,bankTx,arules,accts,seedAcct:!!SEED.acct,reqs,reqIgnore,reqsSeeded,slips})[n]};
+  window.__dk={get:n=>({baseTrips,addedTrips,rates,vehicles,clientsDb,auRows,usRows,srvBusy,srvVer,srvPending,bankTx,arules,accts,seedAcct:!!SEED.acct,reqs,reqIgnore,reqsSeeded,slips,slipAlias})[n]};
   if(SRV.empty){ if(SRV.me.role==='admin'){ if(!SRV.me.must_change) srvFlush(true).then(()=>toast('엑셀 자료를 서버에 처음 등록했습니다')) } else { openModal('<h2>서버가 비어 있습니다</h2><p>관리자가 먼저 로그인해서 초기 자료를 등록해야 합니다.</p>') } }
   setInterval(srvPoll, 15000);
   window.addEventListener('beforeunload',e=>{ if(srvPending||srvBusy){ e.preventDefault(); e.returnValue='' } });
