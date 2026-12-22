@@ -2115,7 +2115,7 @@ pages.accts = () => { const last=acctMonths().slice(-1)[0]||am; const B=balances
   `<div class="tbl-wrap"><table><thead><tr><th>순서</th><th>계좌 이름 (경리일보 표기)</th><th>은행</th><th>계좌번호 끝자리</th><th>은행 파일</th><th class="n">기초잔액</th><th class="n">${+last.slice(5)}월 말 시제</th><th>메모</th><th></th></tr></thead><tbody>
   ${B.map(x=>`<tr><td>${x.a.order||''}</td><td><b>${esc(x.a.name)}</b></td><td>${esc(x.a.bank)}</td><td>${esc(x.a.no||'-')}</td><td>${x.a.file?'<span class="tag t-ok">업로드</span>':'<span class="tag t-mute">직접 입력</span>'}</td><td class="n">${won(x.a.opening)}</td><td class="n"><b>${won(x.close)}</b></td><td style="white-space:normal;max-width:240px">${esc(x.a.memo||'')}</td><td style="white-space:nowrap"><button class="btn sm" onclick="acctModal('${x.a.id}')">수정</button> <button class="btn sm" onclick="reqAddFrom('acct','${x.a.id}')">받을 자료에 추가</button></td></tr>`).join('')}
   </tbody></table></div>
-  ${!bankTx.length&&SA.bank.length&&canAcct()?`<div class="card mt"><h3>2026년 초기 회계 자료</h3><p class="muted">2026년 1~12월 은행 거래 ${SA.bank.length}건과 분류 규칙 ${SA.rules.length}개를 불러올 수 있습니다.</p><button class="btn pri" onclick="loadAcctSeed()">불러오기</button></div>`:''}`;
+  ${!bankTx.length&&(SA.bank.length||SA.nBank)&&canAcct()?`<div class="card mt"><h3>2026년 초기 회계 자료</h3><p class="muted">2026년 1~12월 은행 거래 ${SA.bank.length||SA.nBank}건과 분류 규칙 ${SA.rules.length||SA.nRules}개를 불러올 수 있습니다.</p><button class="btn pri" onclick="loadAcctSeed()">불러오기</button></div>`:''}`;
 };
 function acctModal(id){ const a=id?accts.find(x=>x.id===id):{name:'',bank:'',no:'',opening:0,file:true,memo:'',order:accts.length+1}; const f=(k,l,h)=>`<label class="fld"><span>${l}</span>${h}</label>`;
   openModal(`<h2>${id?'계좌 수정':'계좌 추가'}</h2><div class="grid c2">${f('','계좌 이름 (경리일보 표기)',`<input id="af_name" value="${esc(a.name)}" ${id?'disabled':''}>`)}${f('','은행',`<input id="af_bank" value="${esc(a.bank)}">`)}
@@ -2127,7 +2127,8 @@ function saveAcct(id){ if(!canAcct()){ toast('회계, 관리자만 바꿀 수 �
   const d={bank:g('bank'), no:g('no').replace(/\D/g,''), opening:Math.round(+g('opening')||0), file:g('file')==='1', order:+g('order')||0, memo:g('memo')};
   if(id) Object.assign(accts.find(x=>x.id===id),d); else { const name=g('name'); if(!name||accts.some(x=>x.name===name)){ toast('계좌 이름을 확인해 주세요 (겹치면 안 됨)'); return } accts.push({id:'a'+Date.now(), name, ...d}) }
   saveAccts(); closeModal(); render() }
-function loadAcctSeed(){ if(!canAcct()) return; if(!confirm(`은행 거래 ${SA.bank.length}건, 규칙 ${SA.rules.length}개를 불러올까요?`)) return;
+async function loadAcctSeed(){ if(!canAcct()) return; if(!confirm(`은행 거래 ${SA.bank.length||SA.nBank}건, 규칙 ${SA.rules.length||SA.nRules}개를 불러올까요?`)) return;
+  if(SA.lazy&&!SA.bank.length){ toast('초기 회계 자료를 받는 중입니다'); try{ const j=await api('/api/acctseed'); Object.assign(SA,j.acct||{}); SA.lazy=0 }catch(e){ toast('받지 못했습니다: '+e.message); return } }
   bankTx=SA.bank.map(t=>({...t})); if(!arules.length) arules=SA.rules.map(r=>({...r})); if(!accts.length) accts=SA.accts.map(a=>({...a})); saveBank(); saveRules(); saveAccts(); toast('불러왔습니다'); render() }
 
 // ---------- 다른 메뉴와 연결 ----------
