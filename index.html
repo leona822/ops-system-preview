@@ -2436,8 +2436,10 @@ const SLIP_OCR={ provider:()=>SRV?((SRV.ocr&&SRV.ocr.provider)||'none'):LS.get('
   async run(s,img){ if(typeof window.__slipOcr==='function') return window.__slipOcr(img,s);
     const p=SLIP_OCR.provider(); if(p==='demo'&&!SRV) return slipDemo(s); if(p==='none'||p==='demo'||!SRV) return null;
     const r=await api('/api/ocr',{id:s.id,hint:slipHint()}); if(SRV.ocr&&r.used!=null) SRV.ocr.used=r.used; return r.sheet||null } };
-function slipHint(){ const top=(k,n)=>slipAllNames(k).slice(0,n).join(', ');   // 읽기 서비스에 주는 등록 이름 (차량 뒷번호와 장소, 품명만. 금액, 거래처 정보는 보내지 않음)
-  return '등록 차량 뒷번호: '+vehicles.filter(v=>v.active!==false).map(v=>v.num).join(', ')+'\n상차지: '+top('load',60)+'\n하차지: '+top('unload',80)+'\n품명: '+top('item',40) }
+function slipRoutes(n){ const m=new Map(); const add=(x,w)=>{ if(!(x.load&&x.unload&&x.item)) return; const k=x.load+' > '+x.unload+' > '+x.item; m.set(k,(m.get(k)||0)+w) };
+  rates.filter(r=>!r.end).forEach(r=>add(r,5)); [...baseTrips,...addedTrips].forEach(t=>add(t,1)); return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0]) }
+function slipHint(){ const top=(k,n)=>slipAllNames(k).slice(0,n).join(', ');   // 읽기 서비스에 주는 등록 이름 (차량 뒷번호, 장소, 품명, 노선만. 금액, 거래처 정보는 보내지 않음)
+  return '등록 차량 뒷번호: '+vehicles.filter(v=>v.active!==false).map(v=>v.num).join(', ')+'\n상차지: '+top('load',60)+'\n하차지: '+top('unload',80)+'\n품명: '+top('item',40)+'\n자주 다니는 노선 (상차지 > 하차지 > 품명):\n'+slipRoutes(90).join('\n') }
 function slipDemo(s){ const all=[...baseTrips,...addedTrips]; if(!all.length) return null; const seed=parseInt(String(s.hash).slice(0,6),16)||0;
   const by=new Map(); all.forEach(t=>{ const k=t.car+'|'+t.date; if(!by.has(k)) by.set(k,[]); by.get(k).push(t) });
   const many=[...by.values()].filter(g=>g.length>=2&&g.length<=6), pool=many.length?many:[...by.values()]; const g=pool[seed%pool.length];
@@ -2492,6 +2494,13 @@ function slipNames(k,row){ const ok=k==='unload'&&row.load?(x=>x.load===row.load
   const cnt=new Map(); const add=v=>{ v=slipStr(v); if(v) cnt.set(v,(cnt.get(v)||0)+1) };
   rates.filter(r=>!r.end&&ok(r)).forEach(r=>add(r[k])); [...baseTrips,...addedTrips].filter(ok).forEach(t=>add(t[k]));
   const near=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]); return [...near, ...slipAllNames(k).filter(x=>!cnt.has(x))] }
+function slipNear(k,row){ const ok=k==='unload'&&row.load?(x=>x.load===row.load):k==='item'&&row.load&&row.unload?(x=>x.load===row.load&&x.unload===row.unload):k==='item'&&row.load?(x=>x.load===row.load):null; if(!ok) return [];
+  const c=new Set(); rates.filter(r=>!r.end&&ok(r)).forEach(r=>r[k]&&c.add(r[k])); [...baseTrips,...addedTrips].filter(ok).forEach(t=>t[k]&&c.add(t[k])); return [...c] }
+const slipBare=v=>String(v||'').replace(/[\s()\[\]\-_.,\u00b7]/g,'');
+// 처음 보는 글자를 이 상차지(와 하차지)로 실제 다닌 노선의 이름 중 가장 가까운 것으로 맞춤
+function slipRouteFix(k,text,row){ const n=slipBare(text); if(n.length<2) return null; const near=slipNear(k,row); if(!near.length) return null;
+  const lim=Math.max(1,Math.floor(n.length/2)); const best=near.map(x=>[x,slipLev(slipBare(x),n)]).sort((a,b)=>a[1]-b[1]);
+  return best[0]&&best[0][1]<=lim&&(!best[1]||best[1][1]>best[0][1])?best[0][0]:null }
 function slipLev(a,b){ if(Math.abs(a.length-b.length)>2) return 9; const d=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ let p=d[0]; d[0]=i; for(let j=1;j<=b.length;j++){ const t=d[j]; d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1)); p=t } } return d[b.length] }
 function slipMatch(k, text, row){ text=slipStr(text); if(!text) return {v:''}; const n=nospace(text), all=slipAllNames(k);
   const learned=slipAlias[k]&&slipAlias[k][n]; if(learned&&all.includes(learned)) return {v:learned, note:learned===text?'':'"'+text+'" → "'+learned+'" (전에 고친 이름)'};
@@ -2524,7 +2533,13 @@ function slipApplySheet(s, S){
     row.date=d||'';
     const carry=k=>prev&&(!raw[k]||slipIsDitto(raw[k]));
     const allCarry=['load','unload','item'].every(carry);
-    ['load','unload','item'].forEach(k=>{ if(carry(k)){ row[k]=prev[k]; return } const m=slipMatch(k,raw[k],row); row[k]=m.v; if(m.note) row.fix[k]=m.note });
+    ['load','unload','item'].forEach(k=>{ if(carry(k)){ row[k]=prev[k]; return } let m=slipMatch(k,raw[k],row);
+      const reg=slipStr(x[k+'_reg']), all=slipAllNames(k), fresh=!all.includes(m.v);
+      if(fresh||/비슷한 이름/.test(m.note||'')){   // 앱이 확실히 못 맞춘 칸: 노선 기준, 자동 읽기가 고른 등록 이름 순으로
+        const rf=slipRouteFix(k,raw[k],row);
+        if(rf&&(fresh||rf!==m.v)) m={v:rf,note:'읽은 글자 "'+raw[k]+'" → "'+rf+'" (이 노선으로 다닌 이름)'};
+        else if(reg&&all.includes(reg)&&(fresh||reg!==m.v)&&(k==='load'||!slipNear(k,row).length||slipNear(k,row).includes(reg))) m={v:reg,note:'읽은 글자 "'+raw[k]+'" → "'+reg+'" (자동 읽기가 등록 이름에서 고름)'} }
+      row[k]=m.v; if(m.note) row.fix[k]=m.note });
     if(raw.client&&!slipIsDitto(raw.client)){ const m=slipMatch('client',raw.client,row); row.client=m.v; if(m.note) row.fix.client=m.note }
     else if(prev&&(allCarry||slipIsDitto(raw.client))){ row.client=prev.client; row.clientAuto=prev.clientAuto; row.cands=prev.cands }
     else slipGuess(row);
