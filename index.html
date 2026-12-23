@@ -15,7 +15,7 @@
   --side:#15263a; --side-ink:#c9d4e0;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;font-size:14px}
+html,body{overscroll-behavior:none;margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;font-size:14px}
 button,input,select{font:inherit}
 .app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
 aside{background:var(--side);color:var(--side-ink);padding:18px 12px;position:sticky;top:0;height:calc(100vh / var(--z,1));overflow:auto}
@@ -28,7 +28,9 @@ nav .sec{font-size:11px;color:#6f8399;margin:14px 10px 6px;letter-spacing:.04em}
 nav a{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:7px;color:var(--side-ink);text-decoration:none;cursor:pointer;margin-bottom:2px}
 nav a:hover{background:#1d3550}
 nav a.on{background:#2a4a6e;color:#fff;font-weight:600}
-nav a .cnt{background:var(--bad);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px}
+nav a .cnt{margin-left:auto;background:var(--bad);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px}
+nav a{justify-content:flex-start;gap:10px} nav a .ni{width:18px;height:18px;flex:0 0 18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.75} nav a.on .ni,nav a:hover .ni{opacity:1}
+.kpi .kr{font-size:12px;font-weight:500;color:var(--sub);margin-top:2px;letter-spacing:0;font-variant-numeric:normal}
 .fsz{display:flex;align-items:center;gap:6px;margin:0 0 12px;padding:6px 8px;background:#1b2e45;border-radius:8px;font-size:12px;color:#9fb1c4}
 .fsz button{border:1px solid #33506f;background:#24405e;color:#fff;border-radius:6px;cursor:pointer;padding:3px 9px;font-weight:700;line-height:1.2}
 .fsz button:disabled{opacity:.35;cursor:default}
@@ -142,6 +144,7 @@ table.ledger tr.need select{border-color:#f0c36d;background:#fff}
 .chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:12.5px}
 .chips button{border:1px solid var(--line);background:#f8f9fb;border-radius:14px;padding:4px 10px;cursor:pointer;font-size:12.5px;color:var(--ink)}
 .chips button:hover{background:var(--brand-soft);border-color:#b9cde3}
+.chips button.on{background:#1f4e7a;color:#fff;border-color:#1f4e7a;font-weight:600}
 .gridbox{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:420px}
 .gtbl th,.gtbl td{padding:3px 4px}
 .gtbl .gi{border:1px solid #e6e9ee;border-radius:5px;padding:5px 6px;background:#fff;font-size:13px}
@@ -181,6 +184,20 @@ body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!impor
 td.pv{cursor:pointer;background:#f4f8fc}
 td.pv:hover{background:var(--brand-soft)}
 .pivot td,.pivot th{padding:6px 7px}
+.cfw{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cft{width:max-content;min-width:100%;font-size:12.5px} .cft th,.cft td{white-space:nowrap;padding:5px 8px} .cft th.n,.cft td.n{min-width:84px}
+.cft tr>*:first-child{position:sticky;left:0;z-index:2;background:#fff;width:220px;min-width:220px;max-width:220px;white-space:normal}
+.cft tr>.tot{position:sticky;right:0;z-index:2;background:#eaf1fb;color:#1f4e7a;font-weight:700;box-shadow:inset 2px 0 0 #9fb9da;width:120px;min-width:120px}
+.cft tr>*:first-child{box-shadow:inset -2px 0 0 #d5dbe3}
+.cft thead th{position:static} .cft thead th:first-child,.cft thead th.tot{position:sticky;z-index:4} .cft thead th:first-child{background:#f8f9fb} .cft thead th.tot{background:#dce8f7}
+.cft tr.cfb>*{background:#f1f4f8} .cft tr.cfb>.tot{background:#e3ebf6} .cft tr.cfh>*{border-top:1px solid #d5dbe3} .cft tr.cfg>*{background:#fafbfc}
+.cft tr.cfin>*{background:#eaf2fc} .cft tr.cfin>*:first-child{color:#1f5d99} .cft tr.cfout>*{background:#fdf5ec} .cft tr.cfout>*:first-child{color:#a8642a} .cft tr.cfnet>*{background:#e9f6ef} .cft tr.cfnet>*:first-child{color:#1e7a50}
+.cft tr.cfin>.tot{background:#d6e6f8} .cft tr.cfout>.tot{background:#f9e9d8;color:#8a5426} .cft tr.cfo>*{background:#fffdfa} .cft tr.cfg.cfo>*{background:#fefaf5} .cft tr.cfo>.tot{background:#fdf6ee;color:#7d5a3a} .cft tr.cfg.cfo>.tot{background:#fbf1e5} .cft tr.cfnet>.tot{background:#d3eedf}
+.cft .fut{background:#fbfbfc} .cft thead th.fut{color:#b6bfcc}
+.cft tbody tr:hover>*{background:#fff8e1} .cft tbody tr:hover>.tot{background:#ffefb8}
+.bst tr.bsc>*{background:#f1f4f8;font-weight:700;border-top:1px solid #d5dbe3} .bst tr.bsm>*{background:#fafbfc} .bst tr.bss>td{color:#56637a;font-size:12.5px} .bst td.n{min-width:150px}
+.cfpick button{padding:4px 10px;font-size:12.5px} .cfpick button.muted{opacity:.5}
+.cft a.cfm{cursor:pointer;color:inherit;text-decoration:none} .cft a.cfm:hover{text-decoration:underline}
 /* 필터 버튼 자리: 글자 상자 오른쪽에 20px 를 비워 두고 버튼은 그 자리에 고정 (표 여백 설정과 상관없이 겹치지 않음) */
 .xfh{display:block;padding-right:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xfh .xfb{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
@@ -209,6 +226,17 @@ th:hover .xfb{border-color:var(--line);background:#fff;color:var(--ink)}
 @container main (max-width:830px){.c2{grid-template-columns:1fr}.form{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.c3,.grid.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container main (max-width:640px){#main .grid:not(.k4){grid-template-columns:1fr!important}#main .form{grid-template-columns:repeat(2,minmax(0,1fr))!important}.stmt-sum{grid-template-columns:repeat(2,1fr)}.hbar{grid-template-columns:90px 1fr 84px}}
 html.nz .app{grid-template-columns:1fr}html.nz aside{position:static;height:auto}html.nz main{padding:16px}
+.kprint{background:#fff;color:#000;width:186mm;margin:0 auto}
+.kslip{height:132mm;box-sizing:border-box;padding:8mm 6mm 4mm;border-bottom:1px dashed #bbb;font-family:'Batang','AppleMyungjo','Nanum Myeongjo',serif}
+.kslip .kt{text-align:center;font-size:21px;font-weight:700;margin:2mm 0 6mm}
+.kslip .kd{font-size:13px;margin-bottom:5px}
+.kslip table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+.kslip th,.kslip td{border:1px solid #000!important;padding:3px 6px;color:#000;background:#fff!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kslip th{text-align:center;font-weight:600}.kslip th,.kslip tfoot td{position:static!important;top:auto!important;bottom:auto!important;z-index:auto!important}
+.kslip td.ka{text-align:center}.kslip td.n{text-align:right}
+.kslip .kp{text-align:right;font-size:11.5px;min-height:14px}
+.kslip .kf{display:flex;justify-content:space-between;font-size:12px;margin-top:6px}
+@media print{.kslip{border-bottom:none}.kslip:nth-child(2n){break-after:page}}
 @media print{html{zoom:1!important}aside,.tools,.filters,.no-print{display:none!important}.app{grid-template-columns:1fr}.modal-bg{position:static;background:none;padding:0}.modal{box-shadow:none;max-width:none}body.printing main{display:none}}
 
 /* 운송장 확인 */
@@ -273,6 +301,8 @@ html.nz .app{grid-template-columns:1fr}html.nz aside{position:static;height:auto
     <a data-p="ledger" class="acct-only">거래 분류 <span class="cnt" id="navAcct">0</span></a>
     <a data-p="daily" class="acct-only">경리일보</a>
     <a data-p="journal" class="acct-only">전표 / 집계</a>
+    <a data-p="jvp" class="acct-only">대체전표</a>
+    <a data-p="books" class="acct-only">장부 (자금 흐름, 시산표)</a>
     <a data-p="arules" class="acct-only">분류 규칙</a>
     <a data-p="accts" class="acct-only">계좌 관리</a>
     <a data-p="clients">거래처 매출/미수</a>
@@ -299,7 +329,7 @@ html.nz .app{grid-template-columns:1fr}html.nz aside{position:static;height:auto
 // ---------- 데이터 준비 ----------
 const SEED = JSON.parse(document.getElementById('seed').textContent);
 const SRV = window.__SRV || null;
-const SHARED_KEYS = ['rates','vehicles','clients','materials','added','vendors','clientRename','cars','carryOv','tripOv','bank','arules','accts','reqs','reqsSeeded','reqIgnore','slips','slipAlias'];
+const SHARED_KEYS = ['rates','vehicles','clients','materials','added','vendors','clientRename','cars','carryOv','tripOv','bank','arules','accts','reqs','reqsSeeded','reqIgnore','slips','slipAlias','klab','jv'];
 const LSP = 'dkerp11_' + (SRV ? SRV.me.username + '_' : '');
 const LS = { get(k,d){ if(SRV && SHARED_KEYS.includes(k)){ const v=SRV.state[k]; return v===undefined||v===null?d:v }
                try{ const v=localStorage.getItem(LSP+k); return v?JSON.parse(v):d }catch(e){ return d } },
@@ -423,7 +453,7 @@ function groupBy(rows,k){ const m=new Map(); rows.forEach(r=>{const key=typeof k
 
 // ---------- 공통 UI ----------
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2200) }
-function openModal(html){ $('#modal').innerHTML=html; $('#modalBg').classList.add('on'); applyResize() }
+function openModal(html){ $('#modal').innerHTML=html; $('#modalBg').classList.add('on'); try{ kpiKor($('#modal')) }catch(e){} applyResize() }
 function closeModal(){ $('#modalBg').classList.remove('on'); document.body.classList.remove('printing') }
 $('#modalBg').addEventListener('click',e=>{ if(e.target.id==='modalBg') closeModal() });
 function tagHtml(f){ return f.map(([k,m])=>`<span class="tag t-${k}">${esc(m)}</span>`).join(' ') }
@@ -436,8 +466,8 @@ function header(title, desc, tools=''){ return `<div class="top"><div><h1>${titl
 // ---------- 페이지 ----------
 const pages = {};
 let page = 'dash';
-const ACCT_PAGES=['bankUp','ledger','daily','journal','arules','accts','card'];
-function go(p){ if(p==='bank') p='ledger'; if(ACCT_PAGES.includes(p)&&!canAcct()) p='dash'; if(!pages[p]) p='dash'; page=p; document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.p===p)); render() }
+const ACCT_PAGES=['bankUp','ledger','daily','journal','jvp','books','arules','accts','card'];
+function go(p){ if(p==='bank') p='ledger'; if(ACCT_PAGES.includes(p)&&!canAcct()) p='dash'; if(!pages[p]) p='dash'; if(p==='books'&&page!=='books'&&typeof cfOpenG!=='undefined') cfOpenG={}; page=p; document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.p===p)); render() }
 // 글자 크기 (화면 전체 확대). 사람마다 다르므로 서버가 아니라 이 컴퓨터(브라우저)에만 저장. 로그인 화면과 같은 키 'dk_fs'
 const FS_LEVELS=[100,115,130,150];
 let FS=(()=>{ try{ const v=+localStorage.getItem('dk_fs'); return FS_LEVELS.includes(v)?v:100 }catch(e){ return 100 } })();
@@ -482,8 +512,45 @@ function render(){
   $('#main').innerHTML = pages[page](rows);
   (pages[page+'_after']||(()=>{}))(rows);
   try{ dxfApply() }catch(e){ console.error(e) }
+  try{ kpiKor($('#main')) }catch(e){ console.error(e) }
   applyResize();
 }
+// 사이드 메뉴 아이콘 (선 아이콘, 24칸 기준)
+const NAV_ICON={
+ dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+ trips:'<path d="M2 6h11v10H2z"/><path d="M13 9h4.5L21 12.5V16h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+ slips:'<path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="3.5"/>',
+ query:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+ material:'<path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/>',
+ rates:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+ vehicles:'<rect x="4" y="3" width="16" height="13" rx="2"/><path d="M4 10h16M7 16v3M17 16v3"/><circle cx="8" cy="13" r=".6"/><circle cx="16" cy="13" r=".6"/>',
+ clientMgmt:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2"/>',
+ cars:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+ bankUp:'<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+ ledger:'<path d="M4 6h16M4 12h10M4 18h7"/><path d="M15 17l2 2 4-4"/>',
+ daily:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>',
+ journal:'<path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5M9 12h8M9 16h8"/>',
+ jvp:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+ books:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>',
+ arules:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+ accts:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
+ clients:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+ card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h3"/>',
+ close:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ check:'<path d="M12 3L2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+ reqs:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/><path d="M7.5 5l9 4"/>',
+ audit:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ users:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+ guide:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17v.5"/>' };
+document.querySelectorAll('#nav a').forEach(a=>{ const ic=NAV_ICON[a.dataset.p]; if(ic&&!a.querySelector('.ni')) a.insertAdjacentHTML('afterbegin',`<svg class="ni" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>`) });
+// 큰 금액을 한글로: 5,957,563,143 → 59억 5천7백5십6만원 (만 아래는 버림)
+function korWon(n){ n=Math.round(+n||0); const neg=n<0; n=Math.abs(n); if(n<10000) return '';
+  const jo=Math.floor(n/1e12), eok=Math.floor(n%1e12/1e8), man=Math.floor(n%1e8/1e4);
+  const manTxt=v=>{ const c=Math.floor(v/1000), b=Math.floor(v/100)%10, r=v%100; return (c?c+'천':'')+(b?b+'백':'')+(r?r:'') };   // 5756 → 5천7백56
+  const p=[]; if(jo) p.push(jo.toLocaleString('ko-KR')+'조'); if(eok) p.push(eok.toLocaleString('ko-KR')+'억'); if(man) p.push(manTxt(man)+'만');
+  return (neg?'마이너스 ':'')+p.join(' ')+'원' }
+function kpiKor(root){ (root||document).querySelectorAll('.kpi .v').forEach(v=>{ if(v.dataset.kr||v.children.length) return; const t=v.textContent.trim(); if(!/^[−-]?[\d,]+$/.test(t)) return;
+  const k=korWon(+t.replace(/[,−]/g,'').replace(/^-/,'')*(/^[−-]/.test(t)?-1:1)); v.dataset.kr=1; if(k) v.insertAdjacentHTML('afterend',`<div class="kr">${k}</div>`) }) }
 document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>go(a.dataset.p));
 document.querySelectorAll('#corpSel button').forEach(b=>b.onclick=()=>{corp=b.dataset.c; document.querySelectorAll('#corpSel button').forEach(x=>x.classList.toggle('on',x===b)); render()});
 
@@ -892,8 +959,8 @@ function saveTrip(id){
 
 
 // ================= 서버 연동 =================
-const ROLE_PERM={ trips:['admin','dispatch','account'], vehicles:['admin','dispatch'], clients:['admin','dispatch','account'], rates:['admin','account'], materials:['admin','account'], bank:['admin','account'], arules:['admin','account'], accts:['admin','account'], reqs:['admin','account'], slips:['admin','dispatch'] };
-const ROLE_DEL={ trips:['admin','dispatch','account'], materials:['admin','account'], vehicles:['admin'], clients:['admin'], rates:['admin'], bank:['admin','account'], arules:['admin','account'], accts:['admin'], reqs:['admin'], slips:['admin'] };
+const ROLE_PERM={ trips:['admin','dispatch','account'], vehicles:['admin','dispatch'], clients:['admin','dispatch','account'], rates:['admin','account'], materials:['admin','account'], bank:['admin','account'], arules:['admin','account'], jv:['admin','account'], accts:['admin','account'], reqs:['admin','account'], slips:['admin','dispatch'] };
+const ROLE_DEL={ trips:['admin','dispatch','account'], materials:['admin','account'], vehicles:['admin'], clients:['admin'], rates:['admin'], bank:['admin','account'], arules:['admin','account'], jv:['admin','account'], accts:['admin'], reqs:['admin'], slips:['admin'] };
 const HOST=(()=>{ try{ return window.parent!==window && window.parent.__dkApi ? window.parent : null }catch(e){ return null } })();
 function srvReload(){ if(HOST) HOST.__dkReload(); else location.reload() }
 async function api(path, body){
@@ -905,8 +972,8 @@ async function api(path, body){
   return j;
 }
 var srvSnap=null, srvTimer=null, srvBusy=false, srvVer=SRV?SRV.version:0, srvPending=false;
-function srvColls(){ return { trips:[...baseTrips,...addedTrips], rates, vehicles, clients:clientsDb, materials:(typeof materials!=='undefined'?materials:[]), bank:(typeof bankTx!=='undefined'?bankTx:[]), arules:(typeof arules!=='undefined'?arules:[]), accts:(typeof accts!=='undefined'?accts:[]), reqs:(typeof reqs!=='undefined'?reqs:[]), slips:(typeof slips!=='undefined'?slips:[]) } }
-function srvKV(){ const o={ vendors, clientRename, cars:carTypes, slipAlias }; if(typeof reqs!=='undefined'&&canAcct()){ o.reqsSeeded=reqsSeeded; o.reqIgnore=reqIgnore } return o }
+function srvColls(){ return { trips:[...baseTrips,...addedTrips], rates, vehicles, clients:clientsDb, materials:(typeof materials!=='undefined'?materials:[]), bank:(typeof bankTx!=='undefined'?bankTx:[]), arules:(typeof arules!=='undefined'?arules:[]), accts:(typeof accts!=='undefined'?accts:[]), reqs:(typeof reqs!=='undefined'?reqs:[]), slips:(typeof slips!=='undefined'?slips:[]), jv:(typeof jvs!=='undefined'&&canAcct()?jvs:[]) } }
+function srvKV(){ const o={ vendors, clientRename, cars:carTypes, slipAlias }; if(typeof reqs!=='undefined'&&canAcct()){ o.reqsSeeded=reqsSeeded; o.reqIgnore=reqIgnore } if(typeof klab!=='undefined'&&canAcct()) o.klab=klab; return o }
 function srvTake(){ const snap={}; const C=srvColls(); for(const k in C){ snap[k]=new Map(C[k].map(x=>[String(x.id),JSON.stringify(x)])) } snap.kv={}; const K=srvKV(); for(const k in K) snap.kv[k]=JSON.stringify(K[k]); return snap }
 function srvDiff(){ const C=srvColls(), changes=[];
   for(const k in C){ const old=srvSnap[k], seen=new Set();
@@ -951,10 +1018,10 @@ async function srvPoll(){ try{ const r=await api('/api/version'); if(r.version>s
 
 // ----- 변경 이력 -----
 let auF={coll:'',user:'',q:'',from:'',to:''}, auRows=null, auMore=false;
-const COLL_LABEL={trips:'운행',rates:'단가',vehicles:'차량',clients:'거래처',materials:'자재 매입',bank:'은행 거래',arules:'분류 규칙',accts:'계좌',reqs:'받을 자료',slips:'운송장',slipimg:'운송장 사진',kv:'설정',lock:'마감 잠금',user:'사용자',auth:'로그인',seed:'초기 데이터'};
+const COLL_LABEL={trips:'운행',rates:'단가',vehicles:'차량',clients:'거래처',materials:'자재 매입',bank:'은행 거래',arules:'분류 규칙',accts:'계좌',reqs:'받을 자료',slips:'운송장',jv:'대체전표',slipimg:'운송장 사진',kv:'설정',lock:'마감 잠금',user:'사용자',auth:'로그인',seed:'초기 데이터'};
 const FIELD_LABEL={date:'일자',corp:'매입처',car:'차번',client:'매출처',load:'상차지',unload:'하차지',item:'품명',cap:'적재',cnt:'대수',sell:'매출단가',buy:'운반단가',fee:'수수료',note:'이월분',note2:'비고',title:'항목',due:'기한',reqDate:'요청일',owner:'담당',cat:'분류',acct:'계정과목',text:'내역',status:'상태',split:'나누기',account:'계좌',name:'이름',region:'지역',front:'앞번호',kana:'한글',num:'뒷번호',vendor:'매입처',type:'구분',owner:'차주',memo:'메모',active:'사용',sales:'매출처',bizNo:'사업자번호',manager:'담당자',phone:'연락처',pay:'결제 조건',hq:'거래 본사',qty:'수량',end:'종료'};
 async function loadAudit(more){ const q=new URLSearchParams({...auF,offset:more?auRows.length:0,limit:200}); try{ const r=await api('/api/audit?'+q); auRows=more?[...auRows,...r.rows]:r.rows; auMore=r.rows.length===200; render() }catch(e){ toast(e.message) } }
-function auSummary(c,d){ if(!d) return ''; if(c==='bank') return `${d.date||''} ${d.account||''} ${d.desc||''} ${won(d.in||d.out||0)}원 ${d.acct||''}`; if(c==='arules') return `${d.key||''} → ${d.acct||''}`; if(c==='accts') return d.name||''; if(c==='slips') return `${d.name||''} [${({read:'읽는 중',check:'확인 필요',done:'입력됨',skip:'버림'})[d.status]||d.status||''}] ${d.carNo||(d.h&&d.h.carText)||''} 운행 ${(d.rows||[]).filter(r=>!r.off).length}건${d.diesel?' 주유 '+d.diesel+'L':''}${d.urea?' 요소수 '+d.urea+'L':''}`; if(c==='reqs') return `[${d.status||''}] ${d.title||''}`; if(c==='trips') return `${d.date||''} ${carLabel(d.car)} ${d.client||''} ${d.load||''}→${d.unload||''}`; if(c==='rates') return `${d.client} ${d.load}→${d.unload} ${d.item}`; if(c==='vehicles') return plateOf(d); if(c==='clients'||c==='user') return d.name||d.username||''; if(c==='materials') return `${d.date} ${d.vendor} ${d.item}`; return '' }
+function auSummary(c,d){ if(!d) return ''; if(c==='jv') return `${d.date||''} ${d.kind||''} ${d.memo||''} ${won(d.total||0)}원`; if(c==='bank') return `${d.date||''} ${d.account||''} ${d.desc||''} ${won(d.in||d.out||0)}원 ${d.acct||''}`; if(c==='arules') return `${d.key||''} → ${d.acct||''}`; if(c==='accts') return d.name||''; if(c==='slips') return `${d.name||''} [${({read:'읽는 중',check:'확인 필요',done:'입력됨',skip:'버림'})[d.status]||d.status||''}] ${d.carNo||(d.h&&d.h.carText)||''} 운행 ${(d.rows||[]).filter(r=>!r.off).length}건${d.diesel?' 주유 '+d.diesel+'L':''}${d.urea?' 요소수 '+d.urea+'L':''}`; if(c==='reqs') return `[${d.status||''}] ${d.title||''}`; if(c==='trips') return `${d.date||''} ${carLabel(d.car)} ${d.client||''} ${d.load||''}→${d.unload||''}`; if(c==='rates') return `${d.client} ${d.load}→${d.unload} ${d.item}`; if(c==='vehicles') return plateOf(d); if(c==='clients'||c==='user') return d.name||d.username||''; if(c==='materials') return `${d.date} ${d.vendor} ${d.item}`; return '' }
 function auDiff(a,b){ if(!a||!b) return ''; const keys=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>!['history','editedBy','editedAt','by'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]));
   return keys.slice(0,8).map(k=>`<span class="tag t-mute">${FIELD_LABEL[k]||k}</span> ${esc(k==='car'?carLabel(a[k]):String(a[k]??''))} → <b>${esc(k==='car'?carLabel(b[k]):String(b[k]??''))}</b>`).join('<br>')+(keys.length>8?` 외 ${keys.length-8}개`:'') }
 pages.audit = () => {
@@ -1158,9 +1225,10 @@ const UC={
   arules:{get:()=>arules, set:v=>{arules=v}},
   accts:{get:()=>accts, set:v=>{accts=v}},
   reqs:{get:()=>reqs, set:v=>{reqs=v}},
-  slips:{get:()=>slips, set:v=>{slips=v}} };
-const UKV={ slipAlias:{get:()=>slipAlias,set:v=>{slipAlias=v}}, reqIgnore:{get:()=>reqIgnore,set:v=>{reqIgnore=v}}, vendors:{get:()=>vendors,set:v=>{vendors=v}}, clientRename:{get:()=>clientRename,set:v=>{clientRename=v}}, cars:{get:()=>carTypes,set:v=>{carTypes=v}} };
-const U_LABEL={trips:'운행',rates:'단가',vehicles:'차량',clients:'거래처',materials:'자재 매입',bank:'은행 거래',arules:'분류 규칙',accts:'계좌',reqs:'받을 자료',slips:'운송장'};
+  slips:{get:()=>slips, set:v=>{slips=v}},
+  jv:{get:()=>jvs, set:v=>{jvs=v}} };
+const UKV={ klab:{get:()=>klab,set:v=>{klab=v||{}; _kp=null}}, slipAlias:{get:()=>slipAlias,set:v=>{slipAlias=v}}, reqIgnore:{get:()=>reqIgnore,set:v=>{reqIgnore=v}}, vendors:{get:()=>vendors,set:v=>{vendors=v}}, clientRename:{get:()=>clientRename,set:v=>{clientRename=v}}, cars:{get:()=>carTypes,set:v=>{carTypes=v}} };
+const U_LABEL={trips:'운행',rates:'단가',vehicles:'차량',clients:'거래처',materials:'자재 매입',bank:'은행 거래',arules:'분류 규칙',accts:'계좌',reqs:'받을 자료',slips:'운송장',jv:'대체전표'};
 function uTake(){ const s={}; for(const k in UC) s[k]=new Map(UC[k].get().map(x=>[String(x.id),JSON.stringify(x)])); s.kv={}; for(const k in UKV) s.kv[k]=JSON.stringify(UKV[k].get()); return s }
 function uDiff(){ const ch=[];
   for(const k in UC){ const old=uSnap[k], seen=new Set();
@@ -1186,7 +1254,7 @@ function uApply(ch, dir){ // dir: 'before' 되돌리기, 'after' 다시 실행
   if(!SRV) baseIds.forEach(id=>{ const t=baseTrips.find(x=>String(x.id)===id); if(t){ tripOv[id]=Object.fromEntries(TRIP_FIELDS.map(k=>[k,t[k]])); delete carryOv[id] } });
   uSnap=uTake();
   LS.set('tripOv',tripOv); LS.set('carryOv',carryOv); LS.set('added',addedTrips); LS.set('rates',rates); LS.set('vehicles',vehicles); LS.set('clients',clientsDb); LS.set('materials',materials);
-  LS.set('vendors',vendors); LS.set('clientRename',clientRename); LS.set('cars',carTypes); LS.set('slipAlias',slipAlias);
+  LS.set('vendors',vendors); LS.set('clientRename',clientRename); LS.set('cars',carTypes); LS.set('slipAlias',slipAlias); if(canAcct()){ LS.set('klab',klab); LS.set('jv',jvs) }
   lastRange=null; if(typeof rsClear==='function') rsClear(); closeModal(); render() }
 function doUndo(){ undoRecord(); const ch=uStack.pop(); if(!ch){ toast('되돌릴 작업이 없습니다'); return } uApply(ch,'before'); rStack.push(ch); toast(`되돌렸습니다: ${uDesc(ch)} (다시 실행 Ctrl+Shift+Z)`) }
 function doRedo(){ const ch=rStack.pop(); if(!ch){ toast('다시 실행할 작업이 없습니다'); return } uApply(ch,'after'); uStack.push(ch); toast(`다시 실행했습니다: ${uDesc(ch)}`) }
@@ -1573,13 +1641,13 @@ function delClient(id){
 }
 
 // 거래처 매출/미수
-pages.clients = rows => {
+pages.clients = rows => { const kAR=typeof klab!=='undefined'&&canAcct()&&klab.ledgers&&klab.ledgers['외상매출금'];
   const m=[...groupBy(rows,'client').entries()].map(([c,v])=>{const s=sum(v,'supply'); const dep=depAmt(c); return {c,n:v.length,s,vat:s*0.1,tot:s*1.1,dep,ar:s*1.1-dep}}).sort((a,b)=>b.s-a.s);
   return header('거래처 매출/미수', `거래처별 ${MON} 매출(세금계산서 발행 기준)과 입금, 미수금. 입금은 경리일보의 외상매출금 입금 중 내역이 '운송료-${MONTH.slice(5)}'인 줄을 업체명으로 모은 값입니다.`+' 행을 누르면 거래처원장이 열립니다.',
     `<button class="btn" onclick="downloadCSV('거래처매출_'+MONTH.replace('-','').slice(2)+'.csv',['거래처','건수','공급가액','부가세','합계','입금','미수'],[...groupBy(enriched(),'client').entries()].map(([c,v])=>{const s=sum(v,'supply');return [c,v.length,Math.round(s),Math.round(s*.1),Math.round(s*1.1),depAmt(c),Math.round(s*1.1-depAmt(c))]}))">CSV 내보내기</button>`)+
-  `<div class="tbl-wrap"><table><thead><tr><th>거래처</th><th>소속</th><th class="n">운행</th><th class="n">공급가액</th><th class="n">부가세</th><th class="n">합계</th><th class="n">입금</th><th class="n">미수금</th><th>세금계산서</th></tr></thead><tbody>
-  ${m.map(x=>`<tr class="click" onclick="ledger('${esc(x.c)}')"><td><b>${esc(x.c)}</b></td><td>덕포</td><td class="n">${x.n}</td><td class="n">${won(x.s)}</td><td class="n">${won(x.vat)}</td><td class="n">${won(x.tot)}</td><td class="n">${won(x.dep)}</td><td class="n"><b style="color:${x.ar>0?'var(--bad)':'var(--ok)'}">${won(x.ar)}</b></td><td><span class="tag t-warn">발행 대기</span></td></tr>`).join('')}
-  </tbody><tfoot><tr><td colspan="2">합계</td><td class="n">${sum(m,'n')}</td><td class="n">${won(sum(m,'s'))}</td><td class="n">${won(sum(m,'vat'))}</td><td class="n">${won(sum(m,'tot'))}</td><td class="n">${won(sum(m,'dep'))}</td><td class="n">${won(sum(m,'ar'))}</td><td></td></tr></tfoot></table></div>
+  `<div class="tbl-wrap"><table><thead><tr><th>거래처</th><th>소속</th><th class="n">운행</th><th class="n">공급가액</th><th class="n">부가세</th><th class="n">합계</th><th class="n">입금</th><th class="n">미수금</th>${kAR?`<th class="n" title="세무사 거래처 원장 외상매출금 잔액 (${esc(kAR.period)})">세무사 원장 잔액</th>`:''}<th>세금계산서</th></tr></thead><tbody>
+  ${m.map(x=>`<tr class="click" onclick="ledger('${esc(x.c)}')"><td><b>${esc(x.c)}</b></td><td>덕포</td><td class="n">${x.n}</td><td class="n">${won(x.s)}</td><td class="n">${won(x.vat)}</td><td class="n">${won(x.tot)}</td><td class="n">${won(x.dep)}</td><td class="n"><b style="color:${x.ar>0?'var(--bad)':'var(--ok)'}">${won(x.ar)}</b></td>${kAR?`<td class="n">${(b=>b?`<span title="${esc(b.party)}">${won(b.bal)}</span>`:'<span class="muted">-</span>')(kBal('외상매출금',x.c))}</td>`:''}<td><span class="tag t-warn">발행 대기</span></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="2">합계</td><td class="n">${sum(m,'n')}</td><td class="n">${won(sum(m,'s'))}</td><td class="n">${won(sum(m,'vat'))}</td><td class="n">${won(sum(m,'tot'))}</td><td class="n">${won(sum(m,'dep'))}</td><td class="n">${won(sum(m,'ar'))}</td>${kAR?'<td></td>':''}<td></td></tr></tfoot></table></div>
   <p class="note mt">입금이 0인데 실제로 받았다면 거래 분류에서 그 입금의 업체명이 거래처 이름과 같은지, 내역이 '운송료-${MONTH.slice(5)}'인지 확인해 주세요. 거래처 관리의 '다른 이름'에 통장 표기를 적어 두면 함께 찾습니다.</p>`;
 };
 function depLines(c){ return typeof bankTx==='undefined'?[]:depositOf(c,MONTH.slice(5)) }
@@ -1738,13 +1806,19 @@ function exportTax(){
 }
 
 // ===================== 회계 =====================
-const COA = [['보통예금','자산'],['현금','자산'],['외상매출금','자산'],['받을어음','자산'],['선급금','자산'],['대여금','자산'],['주임종단기','자산'],['임차보증금','자산'],['시설장치','자산'],
-  ['외상매입금','부채'],['미지급금','부채'],['미지급비용','부채'],['예수금','부채'],['가수금','부채'],['단기차입금','부채'],['장기차입금','부채'],
-  ['잡이익','수익'],
-  ['급여','비용'],['제수당','비용'],['복리후생비','비용'],['보험료','비용'],['세금과공과','비용'],['이자비용','비용'],['수수료비용','비용'],['차량유지비','비용'],['임차료','비용'],['접대비','비용'],['통신비','비용'],['도서인쇄비','비용'],['여비교통비','비용'],['잡손실','비용'],['매출채권처분손실','비용']];
+const COA = [['보통예금','자산'],['현금','자산'],['정기적금','자산'],['외상매출금','자산'],['받을어음','자산'],['선급금','자산'],['선납세금','자산'],['대여금','자산'],['주임종단기대여금','자산'],['임차보증금','자산'],['시설장치','자산'],['미수금','자산'],['선급비용','자산'],['부가세대급금','자산'],['상품','자산'],['장기투자증권','자산'],['퇴직연금운용자산','자산'],['차량운반구','자산'],['비품','자산'],['건설용장비','자산'],['소프트웨어','자산'],['감가상각누계액','자산'],
+  ['외상매입금','부채'],['미지급금','부채'],['미지급비용','부채'],['미지급세금','부채'],['예수금','부채'],['부가세예수금','부채'],['가수금','부채'],['단기차입금','부채'],['주임종단기','부채'],['장기차입금','부채'],['자본금','자본'],['이익잉여금','자본'],['기초차액','자본'],
+  ['운송료수입','수익'],['이자수익','수익'],['임대료','수익'],['잡이익','수익'],
+  ['급여','비용'],['제수당','비용'],['복리후생비','비용'],['보험료','비용'],['세금과공과','비용'],['이자비용','비용'],['수수료비용','비용'],['차량유지비','비용'],['임차료','비용'],['접대비','비용'],['통신비','비용'],['도서인쇄비','비용'],['여비교통비','비용'],['전력비','비용'],['광고선전비','비용'],['소모품비','비용'],['수선비','비용'],['기부금','비용'],['잡손실','비용'],['매출채권처분손실','비용']];
+// 세무사 장부(케이랩) 계정 이름. 앱 이름 → 케이랩 이름 (2026년 대체전표 출력본 기준)
+const KNAME = {급여:'급여(판)',제수당:'제수당(판)',복리후생비:'복리후생비(판)',보험료:'보험료(판)',세금과공과:'세금과공과금(판)',수수료비용:'수수료비용(판)',차량유지비:'차량유지비(판)',임차료:'임차료(판)',접대비:'접대비(판)',통신비:'통신비(판)',도서인쇄비:'도서인쇄비(판)',여비교통비:'여비교통비(판)',전력비:'전력비(판)',광고선전비:'광고선전비(판)',소모품비:'소모품비(판)',수선비:'수선비(판)',주임종단기:'주.임.종단기차입금',주임종단기대여금:'주.임.종단기대여금',대여금:'단기대여금'};
+const KNAME_R = Object.fromEntries(Object.entries(KNAME).map(([a,k])=>[k,a]));
+const kName = a => KNAME[a] || a;
+const kBase = a => { a=String(a||'').replace(/\s+/g,''); return KNAME_R[a] || a.replace(/\(판\)$/,'') };
 const COA_CAT = Object.fromEntries(COA);
-const CAT_ORDER = ['자산','부채','수익','비용','기타'];
-const catOf = a => COA_CAT[String(a||'').replace(/\(.*$/,'')] || '기타';
+const CAT_ORDER = ['자산','부채','자본','수익','비용','기타'];
+let BS_CAT = {};   // 재무상태표로 들어온, 계정 목록에 없는 계정의 구분 (bsCatRefresh)
+const catOf = a => { const b=String(a||'').replace(/\(.*$/,''); return COA_CAT[b] || BS_CAT[b] || '기타' };
 const SA = SEED.acct || {accts:[],bank:[],rules:[]};
 const SA_USE = !SRV || SRV.empty; // 서버에 자료가 있으면 서버 것만 씀 (처음 등록 때만 내장 자료)
 let accts = LS.get('accts', null) || (SA_USE||!SRV.state.bank?SA.accts:[]).map(a=>({...a}));
@@ -2075,7 +2149,7 @@ let jt='slip', jp='month';
 function journal(lines){ const E=[]; const bank=n=>`보통예금(${n})`;
   const outT=lines.filter(l=>l.acct==='보통예금'&&l.dir==='출금'&&l.account);
   const used=new Set();
-  lines.forEach(l=>{ const amt=l.amt, acc=l.acct||'(미분류)', memo=[l.vendor,l.text].filter(Boolean).join(' / '); const e={date:l.date, memo, id:l.id, rows:[]};
+  lines.forEach(l=>{ const amt=l.amt, acc=l.acct||'(미분류)', memo=[l.vendor,l.text].filter(Boolean).join(' / '); const e={date:l.date, memo, id:l.id, rows:[], v:l.vendor||'', t:l.text||'', acc:l.account||''};
     const cash=l.account?bank(l.account):'(계좌 없음)';
     if(l.acct==='보통예금'&&l.account){
       if(l.dir==='입금'){ const o=outT.find(x=>!used.has(x)&&x.date===l.date&&x.amt===amt&&x.account!==l.account); if(o){ used.add(o); return } e.rows=[['차변',cash,amt],['대변','보통예금(상대 미확인)',amt]] }
@@ -2089,14 +2163,16 @@ function journal(lines){ const E=[]; const bank=n=>`보통예금(${n})`;
 function jLines(){ const v=jp==='year'?bankTx.filter(t=>String(t.date).startsWith(am.slice(0,4))):monthTx(am); return v.flatMap(txLines).sort((a,b)=>a.tx.dt<b.tx.dt?-1:1) }
 function acctTotals(E){ const m=new Map(); E.forEach(e=>e.rows.forEach(([s,a,v])=>{ const k=a; const o=m.get(k)||{a:k,dr:0,cr:0}; if(s==='차변') o.dr+=v; else o.cr+=v; m.set(k,o) }));
   return [...m.values()].map(o=>{ const c=catOf(o.a); return {...o, cat:c, bal:(c==='자산'||c==='비용')?o.dr-o.cr:o.cr-o.dr} }).sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat)||a.a.localeCompare(b.a,'ko')) }
+const J_TABS=[['slip','일반전표'],['acct','계정별 집계'],['vendor','거래처별 집계'],['month','월별 추이'],['sales','매출전표'],['klab','세무사 장부 대조'],['kledger','거래처 원장']];
+const jTabsHtml = () => `<div class="chips" style="margin-bottom:12px">${J_TABS.map(([k,l])=>`<button class="${jt===k?'on':''}" onclick="jt='${k}';render()">${l}</button>`).join('')}</div>`;
 pages.journal = () => {
+  if(jt==='sales'||jt==='klab'||jt==='kledger'){ if(!canAcct()&&jt!=='sales') jt='slip'; else return header('전표 / 집계', jt==='sales'?'운행일보 매출로 거래처별 매출전표(외상매출금 / 부가세예수금, 운송료수입)를 만들고 케이랩 양식으로 인쇄합니다.':jt==='klab'?'세무사 사무실 케이랩 대체전표를 올려 앱의 은행 거래 분류와 한 건씩 맞춰 봅니다. 다른 곳은 세무사 장부대로 고칠 수 있습니다.':'세무사 장부의 거래처별 잔액(외상매출금, 외상매입금)과 앱 은행 거래를 나란히 봅니다.','')+jTabsHtml()+(jt==='sales'?salesTab():jt==='klab'?klabTab():kledgerTab()) }
   const L=jLines(), E=journal(L), T=acctTotals(E); const dr=T.reduce((s,o)=>s+o.dr,0), cr=T.reduce((s,o)=>s+o.cr,0); const unc=L.filter(l=>!l.acct).length;
   const label=jp==='year'?am.slice(0,4)+'년 전체':am.slice(0,4)+'년 '+(+am.slice(5))+'월';
-  const tabs=[['slip','일반전표'],['acct','계정별 집계'],['vendor','거래처별 집계'],['month','월별 추이']];
   let body='';
   if(jt==='slip') body=`<div class="tbl-wrap"><table class="dense pivot"><thead><tr><th class="n">번호</th><th>일자</th><th>차변 계정</th><th class="n">차변 금액</th><th>대변 계정</th><th class="n">대변 금액</th><th>적요</th></tr></thead><tbody>
     ${E.slice(0,1500).map(e=>{ const D=e.rows.filter(r=>r[0]==='차변'), C=e.rows.filter(r=>r[0]==='대변'); const n=Math.max(D.length,C.length);
-      return Array.from({length:n},(_,i)=>`<tr class="click" onclick="txModal('${esc(e.id)}')">${i===0?`<td class="n" rowspan="${n}">${e.no}</td><td rowspan="${n}">${e.date}</td>`:''}<td>${D[i]?esc(D[i][1]):''}</td><td class="n">${D[i]?won(D[i][2]):''}</td><td>${C[i]?esc(C[i][1]):''}</td><td class="n">${C[i]?won(C[i][2]):''}</td>${i===0?`<td rowspan="${n}">${esc(e.memo)}</td>`:''}</tr>`).join('') }).join('')}
+      return Array.from({length:n},(_,i)=>`<tr class="click" onclick="txModal('${esc(e.id)}')">${i===0?`<td class="n" rowspan="${n}">${e.no}</td><td rowspan="${n}">${e.date}</td>`:''}<td>${D[i]?esc(kName(D[i][1])):''}</td><td class="n">${D[i]?won(D[i][2]):''}</td><td>${C[i]?esc(kName(C[i][1])):''}</td><td class="n">${C[i]?won(C[i][2]):''}</td>${i===0?`<td rowspan="${n}">${esc(e.memo)}</td>`:''}</tr>`).join('') }).join('')}
     </tbody><tfoot><tr><td colspan="3">합계 ${E.length}건</td><td class="n">${won(dr)}</td><td></td><td class="n">${won(cr)}</td><td>${dr===cr?'<span class="tag t-ok">차대 일치</span>':'<span class="tag t-bad">차대 불일치</span>'}</td></tr></tfoot></table></div>${E.length>1500?'<p class="muted">앞 1,500건만 보입니다. 엑셀 저장에는 전부 들어갑니다.</p>':''}`;
   else if(jt==='acct') body=CAT_ORDER.map(c=>{ const v=T.filter(o=>o.cat===c); if(!v.length) return ''; return `<div class="card mt"><h3>${c}</h3><table class="dense"><thead><tr><th>계정과목</th><th class="n">차변</th><th class="n">대변</th><th class="n">${c==='자산'||c==='비용'?'차변 잔액':'대변 잔액'}</th></tr></thead><tbody>${v.map(o=>`<tr><td>${esc(o.a)}</td><td class="n">${won(o.dr)}</td><td class="n">${won(o.cr)}</td><td class="n"><b>${won(o.bal)}</b></td></tr>`).join('')}</tbody><tfoot><tr><td>소계</td><td class="n">${won(sum(v,'dr'))}</td><td class="n">${won(sum(v,'cr'))}</td><td class="n">${won(sum(v,'bal'))}</td></tr></tfoot></table></div>` }).join('')+
     `<div class="card mt"><h3>손익 요약 <small>${label}</small></h3><table><tbody><tr><td>수익 (잡이익 등 계정 기준)</td><td class="n">${won(sum(T.filter(o=>o.cat==='수익'),'bal'))}</td></tr><tr><td>비용</td><td class="n">${won(sum(T.filter(o=>o.cat==='비용'),'bal'))}</td></tr></tbody></table><p class="muted" style="font-size:12.5px;margin:8px 0 0">운송 매출은 세금계산서(매입매출전표) 쪽이라 일반전표에서는 외상매출금 회수로만 보입니다. 매입매출전표는 홈택스 엑셀 업로드로 2차에 붙입니다.</p></div>`;
@@ -2108,23 +2184,595 @@ pages.journal = () => {
     const names=[...new Set(by.flat().filter(o=>o.cat==='비용'||o.cat==='수익').map(o=>o.a))].sort((a,b)=>CAT_ORDER.indexOf(catOf(a))-CAT_ORDER.indexOf(catOf(b))||a.localeCompare(b,'ko'));
     body=`<div class="tbl-wrap"><table class="dense"><thead><tr><th>계정과목</th>${months.map(m=>`<th class="n">${+m.slice(5)}월</th>`).join('')}<th class="n">합계</th></tr></thead><tbody>${names.map(a=>{ const v=by.map(T=>(T.find(o=>o.a===a)||{bal:0}).bal); return `<tr><td>${esc(a)} <span class="tag t-mute">${catOf(a)}</span></td>${v.map(x=>`<td class="n">${x?won(x):''}</td>`).join('')}<td class="n"><b>${won(v.reduce((s,x)=>s+x,0))}</b></td></tr>` }).join('')}</tbody></table></div>` }
   return header('전표 / 집계', `경리일보 한 줄이 일반전표 한 건이 됩니다. 출금은 차변 [계정] / 대변 보통예금, 입금은 그 반대. 할부금은 원금과 이자로, 계좌간 이체는 한 건으로 묶습니다.`,
-    `${amSelect()}<div class="chips"><button class="${jp==='month'?'on':''}" onclick="jp='month';render()">월</button><button class="${jp==='year'?'on':''}" onclick="jp='year';render()">연간</button></div><button class="btn pri" onclick="exportJournal()">엑셀 저장</button>`)+
+    `${amSelect()}<div class="chips"><button class="${jp==='month'?'on':''}" onclick="jp='month';render()">월</button><button class="${jp==='year'?'on':''}" onclick="jp='year';render()">연간</button></div><button class="btn" onclick="kPrint(kFromJournal(journal(jLines())),'${jp==='year'?am.slice(0,4)+'년':am} 일반전표')">케이랩 양식 인쇄</button><button class="btn pri" onclick="exportJournal()">엑셀 저장</button>`)+
   `${unc?`<div class="note" style="margin-bottom:12px">미분류 ${unc}줄이 '(미분류)' 계정으로 들어가 있습니다. <button class="btn sm" onclick="lf.status='check';saveLf();go('ledger')">거래 분류</button></div>`:''}
-  <div class="chips" style="margin-bottom:12px">${tabs.map(([k,l])=>`<button class="${jt===k?'on':''}" onclick="jt='${k}';render()">${l}</button>`).join('')}</div>${body}`;
+  ${jTabsHtml()}${body}`;
 };
 function exportJournal(){ if(typeof XLSX==='undefined'){ toast('엑셀 모듈을 불러오지 못했습니다'); return }
-  const L=jLines(), E=journal(L), T=acctTotals(E); const S=[['번호','일자','구분','계정과목','금액','적요']];
-  E.forEach(e=>e.rows.forEach(([s,a,v])=>S.push([e.no,e.date,s,a,v,e.memo])));
+  const L=jLines(), E=journal(L), T=acctTotals(E); const S=[['번호','일자','전표번호','구분','계정과목','계정과목 (세무사)','거래처 (세무사)','적요','차변','대변']];
+  const K=kFromJournal(E); E.forEach((e,i)=>K[i].lines.forEach((l,j)=>{ const r=e.rows.find(r=>(r[0]==='차변')===!!l.dr&&r[2]===(l.dr||l.cr)&&(l.acct==='보통예금'?String(r[1]).startsWith('보통예금'):kName(r[1])===l.acct)); S.push([e.no,e.date,K[i].no,l.dr?'차변':'대변',r?r[1]:l.acct,l.acct,l.party,l.memo,l.dr||'',l.cr||'']) }));
   const A=[['대분류','계정과목','차변','대변','잔액']]; T.forEach(o=>A.push([o.cat,o.a,o.dr,o.cr,o.bal]));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(S),'일반전표'); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(A),'계정별집계');
   XLSX.writeFile(wb,`일반전표_${jp==='year'?am.slice(0,4):am}.xlsx`) }
+
+// ---------- 세무사 장부 (케이랩): 대조, 거래처 원장, 매출전표, 전표 인쇄 ----------
+// 세무사 사무실이 주는 케이랩 엑셀 두 가지를 읽음: 대체전표 출력본(순백지 A4 2장 인쇄), 거래처 원장(잔액).
+// 전표는 화면에서만 쓰고 저장하지 않음. 거래처 원장과 이름 맞춤은 공유 설정 klab에 저장 (관리자, 회계만).
+const COMPANY = '주식회사 덕포';
+let klab = LS.get('klab', {}) || {};   // {ledgers:{외상매출금:{acct,code,period,rows:[[코드,거래처,전기이월,차변,대변,잔액]],file,at,by}}, party:{앱 업체 키:케이랩 거래처}, banks:{계좌:케이랩 이름}, check:{...}}
+function saveKlab(){ const j=JSON.stringify(klab); if(j.length>45000){ toast('세무사 자료가 너무 커서 저장하지 못했습니다'); return false } LS.set('klab',klab); _kp=null; return true }
+let kSlips=null, kRes=null, kFile='', kf='diff', kla='외상매출금', klq='', klnz=false;
+const KBANK = {'기업':'기업은행','농협':'농협은행','우리-189':'우리은행(189)','우리-163':'우리은행(163)','새마을':'새마을금고','스탠다드':'스탠다드','신한':'신한은행'};
+const kBankName = acc => (klab.banks&&klab.banks[acc]) || KBANK[acc] || acc;
+function kAcctOf(party){ party=String(party||'').trim(); const B={...KBANK, ...(klab.banks||{})}; const e=Object.entries(B).find(([a,n])=>n===party); if(e) return e[0];
+  const d=(party.match(/\((\d{3,})\)/)||[])[1]; if(d){ const a=accts.find(a=>a.name.includes(d)); if(a) return a.name }
+  const a=accts.find(a=>a.name.length>=2&&party.startsWith(a.name.replace(/-.*$/,'').slice(0,2))); return a?a.name:'' }
+const kNoCode = s => String(s||'').replace(/^\d{3,5}\s*-\s*/,'');
+const kKey = s => vnorm(kNoCode(s)).replace(/[-.,&＆]/g,'');
+let _kp=null;
+function kPartyList(){ if(_kp&&_kp.src===klab) return _kp.L; const s=new Set(); Object.values(klab.ledgers||{}).forEach(L=>(L.rows||[]).forEach(r=>s.add(r[1]))); Object.values(klab.party||{}).forEach(v=>s.add(v));
+  _kp={src:klab, L:[...s].map(p=>[p,kKey(p)])}; return _kp.L }
+function kPartyOf(name){ if(!name) return ''; const k=vnorm(name); if(klab.party&&klab.party[k]) return klab.party[k];
+  const kk=kKey(name); if(!kk) return ''; const L=kPartyList(); let h=L.find(([p,q])=>q===kk); if(h) return h[0];
+  if(kk.length>=3){ h=L.filter(([p,q])=>q.length>=3&&(q.startsWith(kk)||kk.startsWith(q))); if(h.length===1) return h[0][0] } return '' }
+const kDays = (a,b) => Math.abs((Date.parse(a)-Date.parse(b))/864e5);
+const kAdd = (d,n) => new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
+const KN = v => typeof v==='number'?Math.round(v):(Math.round(+String(v??'').replace(/[,\s원]/g,''))||0);
+
+// 엑셀 읽기
+function kAoa(wb){ const ws=wb.Sheets[wb.SheetNames[0]]; const r=XLSX.utils.decode_range(ws['!ref']); r.s.r=0; r.s.c=0; ws['!ref']=XLSX.utils.encode_range(r); return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}) }
+function kParseSlips(aoa){ const out=[]; let cur=null; const C={B:1,D:3,G:6,I:8,N:13,O:14,T:19,Y:24,AA:26};
+  for(const row of aoa){ const g=k=>row[C[k]]; const b=String(g('B')??'').trim(), bz=b.replace(/\s+/g,'');
+    if(String(g('N')??'').trim()==='전표'){ cur={kind:String(g('I')??'').trim(), lines:[]}; out.push(cur); continue }
+    if(!cur) continue;
+    if(b==='일자:'){ const m=String(g('G')).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); cur.date=m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:''; continue }
+    if(bz==='계정과목'||String(g('Y')??'').replace(/\s/g,'')==='차변') continue;
+    if(bz==='합계'){ cur.sumDr=KN(g('Y')); cur.sumCr=KN(g('AA')); cur.done=(g('Y')!==''||g('AA')!=='')?1:0; continue }   // 여러 장 이어진 전표는 앞 장 합계 칸이 비어 있음
+    if(b==='No.'){ cur.no=String(g('D')).padStart(5,'0'); continue }
+    if(b){ cur.lines.push({acct:bz, memo:String(g('O')??'').trim(), dr:KN(g('Y')), cr:KN(g('AA')), party:''}); continue }
+    const t=String(g('T')??'').trim(); if(t&&cur.lines.length&&!cur.lines[cur.lines.length-1].party) cur.lines[cur.lines.length-1].party=t }
+  const m=[]; out.forEach(s=>{ const p=m[m.length-1]; if(p&&!p.done&&p.date===s.date&&p.no===s.no){ p.lines.push(...s.lines); Object.assign(p,{sumDr:s.sumDr,sumCr:s.sumCr,done:s.done}) } else m.push(s) });
+  return m.filter(s=>s.date&&s.lines.length) }
+function kParseLedger(aoa){ let acct='', code='', period=''; const rows=[];
+  for(const row of aoa){ const b=String(row[1]??'').trim(), c=String(row[2]??'').trim(), f=String(row[5]??'').trim();
+    const m=f.match(/^(\d{3,4})\s*:\s*(.+)$/); if(m){ code=m[1]; acct=m[2].replace(/\s+/g,''); continue }
+    if(/^\d{4}\.\d{2}\.\d{2}\s*~/.test(b)){ period=b.replace(/\s+/g,' '); continue }
+    if(/^\d+$/.test(b.replace(/\s/g,''))&&c) rows.push([b,c,KN(row[3]),KN(row[4]),KN(row[5]),KN(row[6])]) }
+  return {acct, code, period, rows} }
+function klabFiles(files){ if(typeof XLSX==='undefined'){ toast('엑셀 읽기 모듈을 불러오지 못했습니다 (인터넷 연결 확인)'); return } if(!canAcct()){ toast('회계, 관리자만 올릴 수 있습니다'); return }
+  [...files].forEach(f=>{ const fr=new FileReader(); fr.onload=e=>{ try{ klabAoa(kAoa(XLSX.read(e.target.result,{type:'array'})), f.name) }catch(err){ toast(f.name+': 읽지 못했습니다 ('+err.message+')') } }; fr.readAsArrayBuffer(f) }) }
+function klabAoa(aoa, file){ const head=aoa.slice(0,12).map(r=>r.join(' ')).join(' ');
+  if(/거래처\s*원장/.test(head)){ const L=kParseLedger(aoa); if(!L.acct||!L.rows.length){ toast(file+': 거래처 원장을 읽지 못했습니다'); return }
+    klab={...klab, ledgers:{...(klab.ledgers||{}), [L.acct]:{...L, file:String(file).slice(0,80), at:nowStr(), by:user()}}};
+    if(saveKlab()){ toast(`${L.acct} 거래처 원장 ${L.rows.length}곳을 저장했습니다`); jt='kledger'; kla=L.acct; render() } return }
+  const S=kParseSlips(aoa); if(!S.length){ toast(file+': 케이랩 대체전표나 거래처 원장 양식이 아닙니다'); return }
+  kSlips=S; kFile=file; kRes=klabMatch(S); const n=kLearn(kRes);
+  klab={...klab, check:{file:String(file).slice(0,80), at:nowStr(), by:user(), from:kRes.from, to:kRes.to, n:S.length, matched:kRes.items.length, same:kRes.items.filter(x=>x.same).length}}; saveKlab();
+  kf=kRes.items.some(x=>!x.same)?'diff':'konly'; jt='klab'; render(); if(n) toast(`거래처 이름 ${n}곳을 세무사 장부 이름과 맞춰 두었습니다`) }
+
+// 대조: 세무사 전표의 보통예금 줄 ↔ 앱 은행 거래
+function kAgg(rows){ const m=new Map(); rows.forEach(([a,v])=>m.set(a,(m.get(a)||0)+Math.round(v))); return [...m.entries()].filter(([a,v])=>v).map(([a,v])=>a+':'+v).sort().join('|') }
+function kAppRows(t){ const cash='보통예금('+t.account+')'; return journal(txLines(t)).flatMap(e=>e.rows).filter(r=>r[1]!==cash).map(r=>[String(r[1]).startsWith('보통예금')?'보통예금':r[1], r[2]]) }
+function kOtherRows(other){ return other.map(l=>[kBase(l.acct), l.dr||l.cr]) }
+function klabMatch(S){ const K=[];
+  S.forEach(s=>s.lines.forEach(l=>{ if(l.acct!=='보통예금') return; K.push({s, l, acc:kAcctOf(l.party), dir:l.dr?'입금':'출금', amt:l.dr||l.cr, date:s.date}) }));
+  const from=S.reduce((m,s)=>!m||s.date<m?s.date:m,''), to=S.reduce((m,s)=>s.date>m?s.date:m,'');
+  const pool=bankTx.filter(t=>t.date>=kAdd(from,-7)&&t.date<=kAdd(to,7)); const byKey=new Map();
+  pool.forEach(t=>{ const k=t.account+'|'+DIR(t); if(!byKey.has(k)) byKey.set(k,[]); byKey.get(k).push(t) });
+  const used=new Set(), M=new Map(); const take=(k,t)=>{ used.add(t.id); if(!M.has(t.id)) M.set(t.id,{t,ks:[]}); M.get(t.id).ks.push(k); k.tx=t };
+  // 같은 날 같은 금액이 여럿이면 거래처 이름이 비슷한 것, 계좌간 이체끼리 먼저
+  const sim=(k,t)=>{ const o=k.s.lines.filter(l=>l!==k.l); if(o.some(l=>l.acct==='보통예금')&&txLines(t).some(l=>l.acct==='보통예금')) return 1;
+    const tk=kKey([t.desc,t.cp,...txLines(t).map(l=>l.vendor)].join(' ')); return o.some(l=>{ const q=kKey(l.party); return q.length>=2&&tk&&(tk.includes(q)||txLines(t).some(x=>{ const v=kKey(x.vendor); return v.length>=2&&q.includes(v) })) })?1:0 };
+  const best=(k,c)=>c.sort((a,b)=>kDays(a.date,k.date)-kDays(b.date,k.date)||sim(k,b)-sim(k,a))[0];
+  const near=(k,amt)=>best(k,(byKey.get(k.acc+'|'+k.dir)||[]).filter(t=>!used.has(t.id)&&AMT(t)===amt&&kDays(t.date,k.date)<=7));
+  K.forEach(k=>{ const t=best(k,(byKey.get(k.acc+'|'+k.dir)||[]).filter(t=>!used.has(t.id)&&AMT(t)===k.amt&&t.date===k.date)); if(t) take(k,t) });
+  K.filter(k=>!k.tx).forEach(k=>{ const t=near(k,k.amt); if(t) take(k,t) });
+  for(const key of [k=>k.acc+'|'+k.dir+'|'+k.date+'|'+k.l.memo.replace(/[-\d\s.]+$/,''), k=>k.acc+'|'+k.dir+'|'+k.date]){   // 여러 전표 = 은행 1건 (급여, 이자를 나눠 적은 것)
+    const g=new Map(); K.filter(k=>!k.tx).forEach(k=>{ const q=key(k); if(!g.has(q)) g.set(q,[]); g.get(q).push(k) });
+    g.forEach(list=>{ if(list.length<2) return; const t=near(list[0], list.reduce((s,k)=>s+k.amt,0)); if(t) list.forEach(k=>take(k,t)) }) }
+  const items=[...M.values()].map(({t,ks})=>{ const bl=new Set(ks.map(k=>k.l)); const slips=[...new Set(ks.map(k=>k.s))]; const other=slips.flatMap(s=>s.lines.filter(l=>!bl.has(l)));
+    const same=kAgg(kAppRows(t))===kAgg(kOtherRows(other)); return {t, ks, slips, other, same, fix:same?null:kFix(t,other)} }).sort((a,b)=>a.t.dt<b.t.dt?-1:1);
+  const kOnly=K.filter(k=>!k.tx); let noBank=S.filter(s=>!s.lines.some(l=>l.acct==='보통예금'));
+  const matched=new Set(items.map(x=>x.t.id)), nbUsed=new Set();
+  // 은행을 거치지 않는 앱 줄(받을어음 받기 등) ↔ 세무사 대체전표 (같은 금액, 7일 안)
+  bankTx.filter(t=>!t.account&&t.date>=kAdd(from,-7)&&t.date<=kAdd(to,7)&&!matched.has(t.id)).forEach(t=>{ const s=noBank.find(s=>!nbUsed.has(s)&&kDays(s.date,t.date)<=7&&sum(s.lines,'dr')===AMT(t)); if(!s) return;
+    nbUsed.add(s); matched.add(t.id); const same=kAgg(kAppRows(t))===kAgg(kOtherRows(s.lines)); items.push({t, ks:[], slips:[s], other:s.lines, same, fix:same?null:{kind:'ask', label:'은행을 거치지 않는 줄이라 직접 확인해 주세요'}}) });
+  noBank=noBank.filter(s=>!nbUsed.has(s)); items.sort((a,b)=>a.t.dt<b.t.dt?-1:1);
+  const appOnly=bankTx.filter(t=>t.date>=from&&t.date<=to&&!matched.has(t.id)).sort((a,b)=>a.dt<b.dt?-1:1);
+  kOnly.forEach(k=>{ k.near=appOnly.filter(t=>t.account===k.acc&&DIR(t)===k.dir&&kDays(t.date,k.date)<=3&&AMT(t)!==k.amt&&Math.abs(AMT(t)-k.amt)<=Math.max(1000,k.amt*0.01)).sort((a,b)=>Math.abs(AMT(a)-k.amt)-Math.abs(AMT(b)-k.amt))[0]||null });
+  return {from, to, nSlip:S.length, items, kOnly, noBank, appOnly} }
+function kFix(t, other){ const dir=DIR(t), A=l=>kBase(l.acct); const dr=other.filter(l=>l.dr), cr=other.filter(l=>l.cr);
+  const side=dir==='출금'?dr:cr, opp=dir==='출금'?cr:dr; const accs=[...new Set(side.map(A))];
+  if(dir==='출금'&&!opp.length&&accs.length===2&&accs.includes('장기차입금')&&accs.includes('이자비용')){ const p=sum(side.filter(l=>A(l)==='장기차입금'),'dr'), i=sum(side.filter(l=>A(l)==='이자비용'),'dr');
+    return {kind:'prin', label:`장기차입금 원금 ${won(p)} / 이자비용 ${won(i)}`, apply:{acct:'장기차입금', prin:p, int:i}} }
+  if(dir==='입금'&&cr.length===1&&A(cr[0])==='받을어음'&&dr.length&&dr.every(l=>A(l)==='매출채권처분손실')) return {kind:'fee', label:`받을어음, 할인료 ${won(sum(dr,'dr'))} (매출채권처분손실)`, apply:{acct:'받을어음', billFee:sum(dr,'dr')}};
+  if(!side.length||opp.length) return {kind:'ask', label:'차변과 대변이 섞인 전표라 직접 확인해 주세요'};
+  const bad=side.find(l=>{ const c=catOf(A(l)); return (dir==='출금'&&c==='수익')||(dir==='입금'&&c==='비용') });
+  if(bad) return {kind:'ask', label:`세무사 장부는 ${bad.acct}(${catOf(A(bad))} 계정)인데 ${dir} 거래입니다. 세무사 확인 필요`};
+  const unk=accs.find(a=>!COA_CAT[a]); if(unk) return {kind:'ask', label:`앱 계정 목록에 없는 계정 (${unk})`};
+  if(accs.length===1) return {kind:'acct', label:`계정을 ${kName(accs[0])}(으)로`, apply:{acct:accs[0]}};
+  const vOf=p=>{ const tv=txLines(t).map(l=>l.vendor).find(v=>v&&kPartyOf(v)===p); return tv||kNoCode(p) };
+  return {kind:'split', label:`${side.length}줄로 나누기 (${accs.map(kName).join(', ')})`, apply:{split:side.map(l=>({amt:l.dr||l.cr, acct:A(l), vendor:vOf(l.party), text:l.memo, note:''}))}} }
+function kLearn(R){ if(!canAcct()) return 0; const P={...(klab.party||{})}, B={...(klab.banks||{})}; let n=0, nb=0; const vote=new Map();
+  R.items.forEach(x=>{ x.ks.forEach(k=>{ if(k.acc&&(B[k.acc]||KBANK[k.acc])!==k.l.party){ B[k.acc]=k.l.party; nb++ } });
+    const parties=[...new Set(x.other.filter(l=>l.acct!=='보통예금').map(l=>l.party).filter(Boolean))]; const vs=[...new Set(txLines(x.t).map(l=>l.vendor).filter(Boolean))];
+    if(parties.length===1&&vs.length===1){ const k=vnorm(vs[0]); if(!k) return; const m=vote.get(k)||{v:vs[0],c:new Map()}; m.c.set(parties[0],(m.c.get(parties[0])||0)+1); vote.set(k,m) } });
+  // 같은 앱 업체가 여러 번 나오면 가장 많이 맞은 거래처로 (60% 넘을 때만). 이름이 정확히 같은 세무사 거래처가 있으면 그대로 둠
+  const names=new Set(kPartyList().map(([p,q])=>q).concat(R.items.flatMap(x=>x.other.map(l=>kKey(l.party)))));
+  vote.forEach((m,k)=>{ const tot=[...m.c.values()].reduce((a,b)=>a+b,0); const [p,c]=[...m.c.entries()].sort((a,b)=>b[1]-a[1])[0];
+    if(c/tot<0.6||kKey(m.v)===kKey(p)||(names.has(kKey(m.v))&&!P[k])) return; if(P[k]!==p){ P[k]=p; n++ } });
+  if(n||nb) klab={...klab, party:P, banks:B}; return n }
+function kApply(ids){ if(!canAcct()){ toast('회계, 관리자만 고칠 수 있습니다'); return } let n=0, skip=0;
+  ids.forEach(id=>{ const x=kRes.items.find(i=>i.t.id===id); if(!x||!x.fix||!x.fix.apply) return; const t=x.t; if(isLocked(String(t.date).slice(0,7))){ skip++; return }
+    const a=x.fix.apply; if(a.split){ t.split=a.split.map(s=>({...s})); t.acct=''; ['prin','int','billFee'].forEach(k=>delete t[k]) }
+    else { delete t.split; t.acct=a.acct; ['prin','int','billFee'].forEach(k=>{ if(a[k]) t[k]=a[k]; else delete t[k] }) }
+    t.status='done'; t.by=user(); n++ });
+  if(n) saveBank(); kRes=klabMatch(kSlips); toast(`${n}건을 세무사 장부대로 고쳤습니다${skip?`, 잠긴 달 ${skip}건은 건너뜀`:''}`); render() }
+function kApplyAll(){ const v=kRes.items.filter(x=>!x.same&&x.fix&&x.fix.apply&&!isLocked(String(x.t.date).slice(0,7))); if(!v.length){ toast('바로 고칠 수 있는 건이 없습니다'); return }
+  if(!confirm(`${v.length}건을 세무사 장부대로 고칠까요? (계정, 원금/이자, 할인료, 나누기)\n고친 내용은 변경 이력에 남고 Ctrl+Z로 되돌릴 수 있습니다.`)) return; kApply(v.map(x=>x.t.id)) }
+function kAddManual(i){ if(!canAcct()) return; const k=kRes.kOnly[i]; if(!k) return; const a=accts.find(x=>x.name===k.acc); if(!a){ toast('계좌를 찾지 못했습니다'); return }
+  const o=k.s.lines.filter(l=>l!==k.l&&l.acct!=='보통예금'); const ac=o.length===1?kBase(o[0].acct):'';
+  const t={id:'m'+Date.now()+Math.random().toString(36).slice(2,5), src:'manual', account:a.name, date:k.date, dt:k.date+' 23:59:00', out:k.dir==='출금'?k.amt:0, in:k.dir==='입금'?k.amt:0, bal:null, desc:'', kind:'직접 입력', cp:'', cpBank:'', memo:'세무사 장부에서 추가', acct:COA_CAT[ac]?ac:'', vendor:o[0]?kNoCode(o[0].party):'', text:k.l.memo, note:'', status:ac&&COA_CAT[ac]?'done':'check', by:user()};
+  if(!txEditable(t)) return; bankTx.push(t); bankTx.sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:0); saveBank(); kRes=klabMatch(kSlips); toast('직접 입력 줄로 추가했습니다'); render() }
+function kSlipType(s){ const a=new Set(s.lines.map(l=>kBase(l.acct)));
+  if(a.has('급여')&&a.has('미지급비용')) return '급여 (예수금, 미지급비용)';
+  if(a.has('미지급금')) return '카드 대금 명세 (미지급금)';
+  if(a.has('외상매입금')&&a.has('외상매출금')) return '매입, 매출 상계';
+  if(a.has('외상매입금')) return '지입차주 공제 (외상매입금 대체)';
+  return '기타 대체' }
+const kLineTxt = l => `${kName(kBase(l.acct))} ${won(l.dr||l.cr)}${l.dr?' (차)':' (대)'}${l.party?' / '+l.party:''}${l.memo?' / '+l.memo:''}`;
+const kAppTxt = t => txLines(t).map(l=>`${kName(l.acct)||'(미분류)'}${l.prin||l.int?` 원금 ${won(l.prin)} 이자 ${won(l.int)}`:''}${l.billFee?` 할인료 ${won(l.billFee)}`:''} ${won(l.amt)}${l.vendor?' / '+l.vendor:''}${l.text?' / '+l.text:''}`).join('<br>');
+function klabDrop(msg){ return `<div class="drop" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="event.preventDefault();this.classList.remove('on');klabFiles(event.dataTransfer.files)">
+  <b>세무사 사무실에서 받은 케이랩 엑셀을 여기에 끌어다 놓거나</b><br><label class="btn pri mt" style="display:inline-block">파일 선택<input type="file" hidden multiple accept=".xlsx,.xls" onchange="klabFiles(this.files)"></label>
+  <div class="muted" style="font-size:12.5px;margin-top:8px">${msg}</div></div>` }
+function klabTab(){
+  if(!kRes) return klabDrop('대체전표 출력본(순백지, A4 한 장에 2장 인쇄)을 올리면 앱의 은행 거래 분류와 한 건씩 맞춰 보고, 다른 곳은 세무사 장부대로 고칠 수 있습니다. 거래처 원장(외상매출금, 외상매입금)을 올리면 거래처 원장 탭에 저장됩니다. 올린 전표는 이 화면에서만 쓰고 서버에 저장하지 않습니다.')+
+    (klab.check?`<p class="muted mt">마지막 대조: ${esc(klab.check.at)} ${esc(klab.check.by)}, ${esc(klab.check.file)} (${esc(klab.check.from)} ~ ${esc(klab.check.to)}, 전표 ${klab.check.n}건, 은행 거래와 맞춤 ${klab.check.matched}건 중 분류 같음 ${klab.check.same}건)</p>`:'');
+  const R=kRes, diff=R.items.filter(x=>!x.same), fixable=diff.filter(x=>x.fix&&x.fix.apply), same=R.items.length-diff.length;
+  const kinds={}; diff.forEach(x=>{ const k=x.fix?x.fix.kind:'ask'; kinds[k]=(kinds[k]||0)+1 });
+  const nb=groupBy(R.noBank,kSlipType);
+  const kpi=(l,v,f,c)=>`<div class="kpi click" onclick="kf='${f}';render()" style="cursor:pointer;${kf===f?'outline:2px solid var(--pri)':''}"><div class="l">${l}</div><div class="v">${c?`<span class="tag ${c}" style="font-size:18px">${v}</span>`:v}</div></div>`;
+  let body='';
+  if(kf==='diff'||kf==='same'){ const v=kf==='diff'?diff:R.items.filter(x=>x.same);
+    body=`${kf==='diff'&&fixable.length?`<div class="note" style="margin-bottom:10px">바로 고칠 수 있는 ${fixable.length}건: ${Object.entries(kinds).map(([k,n])=>`${({acct:'계정',prin:'할부금 원금/이자',fee:'어음 할인료',split:'나누기',ask:'직접 확인'})[k]} ${n}건`).join(', ')}. <button class="btn sm pri" onclick="kApplyAll()">${fixable.length}건 모두 세무사 장부대로</button></div>`:''}
+    <div class="tbl-wrap"><table class="dense"><thead><tr><th>일자</th><th>계좌</th><th class="n">입금</th><th class="n">출금</th><th>은행 거래내용</th><th>앱 분류</th><th>세무사 전표</th>${kf==='diff'?'<th>고칠 내용</th><th></th>':''}</tr></thead><tbody>
+    ${v.slice(0,600).map(x=>{ const t=x.t; return `<tr><td>${t.date.slice(5)}${x.slips[0]&&x.slips[0].date!==t.date?`<div class="muted" style="font-size:11px">세무사 ${x.slips[0].date.slice(5)}</div>`:''}</td><td>${esc(t.account)}</td><td class="n">${t.in?won(t.in):''}</td><td class="n">${t.out?won(t.out):''}</td>
+      <td style="max-width:180px;white-space:normal">${esc(t.desc||t.memo||'')}</td><td style="white-space:normal;max-width:260px">${kAppTxt(t)}</td><td style="white-space:normal;max-width:300px">${x.other.map(l=>esc(kLineTxt(l))).join('<br>')}${x.slips.length>1?`<div class="muted" style="font-size:11px">전표 ${x.slips.length}장</div>`:''}</td>
+      ${kf==='diff'?`<td style="white-space:normal;max-width:220px">${x.fix?`<span class="tag ${x.fix.apply?'t-info':'t-warn'}">${esc(x.fix.label)}</span>`:''}</td><td style="white-space:nowrap">${x.fix&&x.fix.apply?`<button class="btn sm pri" onclick="kApply(['${esc(t.id)}'])">세무사대로</button> `:''}<button class="btn sm" onclick="txModal('${esc(t.id)}')">열기</button></td>`:''}</tr>` }).join('')||`<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">${kf==='diff'?'다른 곳이 없습니다':'없음'}</td></tr>`}
+    </tbody></table></div>${v.length>600?'<p class="muted">앞 600건만 보입니다.</p>':''}` }
+  else if(kf==='konly') body=`${R.kOnly.some(k=>k.near)?`<div class="note" style="margin-bottom:8px">금액이 거의 같은 은행 거래가 있는 전표 ${R.kOnly.filter(k=>k.near).length}건은 세무사 장부의 금액 입력 오타로 보입니다. 세무사 사무실에 고쳐 달라고 알려 주세요.</div>`:''}<p class="muted" style="margin:0 0 8px">세무사 장부의 보통예금 줄인데 앱에서 같은 계좌, 같은 금액(7일 안)의 은행 거래를 찾지 못한 것입니다. 은행 파일이 없는 계좌(스탠다드 등)는 [직접 입력 줄로]를 누르면 앱에 들어갑니다.</p>
+    <div class="tbl-wrap"><table class="dense"><thead><tr><th>일자</th><th>세무사 계좌</th><th>앱 계좌</th><th class="n">입금</th><th class="n">출금</th><th>상대 계정 / 거래처 / 적요</th><th></th></tr></thead><tbody>
+    ${R.kOnly.map((k,i)=>{ const a=accts.find(x=>x.name===k.acc); return `<tr><td>${k.date.slice(5)}</td><td>${esc(k.l.party)}</td><td>${k.acc?esc(k.acc)+(a&&!a.file?' <span class="tag t-mute">파일 없음</span>':''):'<span class="tag t-warn">모름</span>'}</td><td class="n">${k.dir==='입금'?won(k.amt):''}</td><td class="n">${k.dir==='출금'?won(k.amt):''}</td><td style="white-space:normal">${k.s.lines.filter(l=>l!==k.l).map(l=>esc(kLineTxt(l))).join('<br>')}${k.near?`<div><span class="tag t-bad">금액 확인: 은행은 ${k.near.date.slice(5)} ${won(AMT(k.near))}원 (차이 ${won(AMT(k.near)-k.amt)}원). 세무사 입력 오타로 보입니다</span></div>`:''}</td><td>${a&&!k.near?`<button class="btn sm" onclick="kAddManual(${i})">직접 입력 줄로</button>`:''}</td></tr>` }).join('')||'<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">없음</td></tr>'}</tbody></table></div>`;
+  else if(kf==='apponly') body=`<p class="muted" style="margin:0 0 8px">${R.from} ~ ${R.to} 앱 은행 거래 중 세무사 전표에서 같은 금액을 찾지 못한 것입니다. 세무사가 아직 입력하지 않았거나, 여러 건을 합쳐 적었거나, 금액이 다르게 적힌 경우입니다. '은행 무관' 줄(받을어음 받기 등)은 세무사가 일반전표가 아니라 매입매출전표에서 처리했을 수 있습니다.</p>
+    <div class="tbl-wrap"><table class="dense"><thead><tr><th>일자</th><th>계좌</th><th class="n">입금</th><th class="n">출금</th><th>은행 거래내용</th><th>앱 분류</th><th></th></tr></thead><tbody>
+    ${R.appOnly.slice(0,600).map(t=>`<tr><td>${t.date.slice(5)}</td><td>${t.account?esc(t.account):'<span class="tag t-mute" title="은행을 거치지 않는 직접 입력 줄. 받을어음 받기는 세무사가 매입매출전표에서 처리했을 수 있음">은행 무관</span>'}</td><td class="n">${t.in?won(t.in):''}</td><td class="n">${t.out?won(t.out):''}</td><td style="white-space:normal;max-width:220px">${esc(t.desc||t.memo||'')}</td><td style="white-space:normal">${kAppTxt(t)}</td><td><button class="btn sm" onclick="txModal('${esc(t.id)}')">열기</button></td></tr>`).join('')||'<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">없음</td></tr>'}</tbody></table></div>`;
+  else body=`<p class="muted" style="margin:0 0 8px">은행을 거치지 않는 세무사 대체전표입니다. 위 [앱 대체전표로 가져오기]를 누르면 앱의 대체전표 메뉴로 옮겨져 앱 장부에 들어갑니다. 이미 가져온 전표는 다시 넣지 않습니다. 종류별로 모아 보여 줍니다.</p>
+    ${[...nb.entries()].map(([k,v])=>`<div class="card mt"><h3>${esc(k)} <small>${v.length}건, 차변 합계 ${won(v.reduce((s,x)=>s+sum(x.lines,'dr'),0))}원</small></h3><table class="dense"><tbody>${v.slice(0,40).map(s=>`<tr><td style="width:80px">${s.date.slice(5)}</td><td style="white-space:normal">${s.lines.map(l=>esc(kLineTxt(l))).join('<br>')}</td></tr>`).join('')}</tbody></table>${v.length>40?`<p class="muted">앞 40건만 보입니다.</p>`:''}</div>`).join('')}`;
+  return `<div class="filters" style="margin-bottom:10px"><b>${esc(kFile)}</b> <span class="muted">${R.from} ~ ${R.to}, 세무사 전표 ${R.nSlip}건</span> <label class="btn sm">다른 파일<input type="file" hidden multiple accept=".xlsx,.xls" onchange="klabFiles(this.files)"></label> <button class="btn sm" onclick="kPrint(kSlips,'세무사 대체전표 (올린 파일)')">이 전표 인쇄</button></div>
+   <div class="grid c4">${kpi('분류가 다름',diff.length,'diff',diff.length?'t-warn':'t-ok')}${kpi('분류 같음',same,'same','t-ok')}${kpi('세무사 장부에만',R.kOnly.length,'konly',R.kOnly.length?'t-warn':'')}${kpi('앱에만',R.appOnly.length,'apponly','')}</div>
+   <div class="chips mt" style="margin-bottom:10px"><button class="${kf==='nobank'?'on':''}" onclick="kf='nobank';render()">은행 무관 대체전표 ${R.noBank.length}건</button>${R.noBank.length?` <button class="btn sm pri" onclick="kImportJv()" title="급여, 카드, 차주 공제, 상계 전표를 앱 대체전표로 옮겨 앱 장부를 세무사 장부와 같게 만듦">앱 대체전표로 가져오기</button>`:''}</div>${body}` }
+
+// 거래처 원장 (세무사 잔액 + 앱 은행 거래)
+function kLedgerRange(L){ const m=String(L.period||'').match(/(\d{4})\.(\d{2})\.(\d{2})\s*~\s*(\d{4})\.(\d{2})\.(\d{2})/); return m?[`${m[1]}-${m[2]}-${m[3]}`,`${m[4]}-${m[5]}-${m[6]}`]:['0000','9999'] }
+function kLedgerApp(L, acct){ const [f,e]=kLedgerRange(L); const by=new Map(); const names=new Set(L.rows.map(r=>r[1]));
+  bankTx.filter(t=>t.date>=f&&t.date<=e).flatMap(txLines).filter(l=>l.acct===acct).forEach(l=>{ const p=kPartyOf(l.vendor); const k=names.has(p)?p:'?'+(l.vendor||'(업체 없음)');
+    const o=by.get(k)||{in:0,out:0,n:0,v:new Set()}; if(l.dir==='입금') o.in+=l.amt; else o.out+=l.amt; o.n++; if(l.vendor) o.v.add(l.vendor); by.set(k,o) }); return by }
+function kSetParty(vendor, party){ if(!canAcct()) return; const P={...(klab.party||{})}; if(party) P[vnorm(vendor)]=party; else delete P[vnorm(vendor)]; klab={...klab, party:P}; if(saveKlab()){ toast(party?`${vendor} → ${party}`:'맞춤을 지웠습니다'); render() } }
+function kledgerTab(){ const Ls=klab.ledgers||{}; const names=[...new Set(['외상매출금','외상매입금',...Object.keys(Ls)])];
+  const chips=`<div class="chips" style="margin-bottom:10px">${names.map(a=>`<button class="${kla===a?'on':''}" onclick="kla='${esc(a)}';render()">${esc(a)}${Ls[a]?'':' (없음)'}</button>`).join('')}</div>`;
+  const L=Ls[kla]; if(!L) return chips+klabDrop(`세무사 사무실에서 받은 ${esc(kla)} 거래처 원장(잔액) 엑셀을 올리면 거래처별 전기이월, 차변, 대변, 잔액이 저장되고 앱 은행 거래와 나란히 보입니다.`);
+  const isAR=catOf(kla)==='자산', by=kLedgerApp(L,kla), q=klq.trim();
+  const rows=L.rows.map(r=>{ const a=by.get(r[1]); const bank=a?(isAR?a.in:a.out):0; const kv=isAR?r[4]:r[3]; return {code:r[0],name:r[1],open:r[2],dr:r[3],cr:r[4],bal:r[5],bank,diff:kv-bank,a} })
+    .filter(x=>(!klnz||x.bal)&&(!q||x.name.includes(q)||x.code.includes(q)||(x.a&&[...x.a.v].some(v=>v.includes(q)))));
+  const unk=[...by.entries()].filter(([k])=>k.startsWith('?')).sort((a,b)=>(b[1].in+b[1].out)-(a[1].in+a[1].out)); const opts=L.rows.map(r=>r[1]).sort((a,b)=>kNoCode(a).localeCompare(kNoCode(b),'ko'));
+  return chips+`<div class="filters" style="margin-bottom:10px"><span class="muted">${esc(L.period)} / ${esc(L.code)}:${esc(L.acct)} / ${esc(L.file||'')} (${esc(L.at||'')} ${esc(L.by||'')})</span>
+    <input placeholder="거래처 검색" value="${esc(klq)}" onchange="klq=this.value;render()"> <label style="font-size:13px"><input type="checkbox" ${klnz?'checked':''} onchange="klnz=this.checked;render()"> 잔액 있는 곳만</label>
+    <label class="btn sm">새 원장 올리기<input type="file" hidden accept=".xlsx,.xls" onchange="klabFiles(this.files)"></label> <button class="btn sm" onclick="exportKLedger()">엑셀 저장</button></div>
+  <div class="tbl-wrap"><table class="dense"><thead><tr><th>코드</th><th>거래처 (세무사 장부)</th><th class="n">전기이월</th><th class="n">차변</th><th class="n">대변</th><th class="n">잔액</th><th class="n">앱 은행 ${isAR?'입금':'출금'}</th><th class="n">${isAR?'대변':'차변'} − 은행</th><th>앱 업체명</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td>${esc(x.code)}</td><td><b>${esc(x.name)}</b></td><td class="n">${x.open?won(x.open):''}</td><td class="n">${x.dr?won(x.dr):''}</td><td class="n">${x.cr?won(x.cr):''}</td><td class="n"><b style="color:${x.bal<0?'var(--bad)':'inherit'}">${x.bal?won(x.bal):''}</b></td>
+    <td class="n">${x.bank?won(x.bank):''}</td><td class="n">${x.diff?`<span class="tag t-mute" title="상계, 어음, 차주 공제처럼 은행을 거치지 않은 몫이거나 앱 업체명이 다른 경우">${won(x.diff)}</span>`:(x.bank?'<span class="tag t-ok">같음</span>':'')}</td><td style="white-space:normal;max-width:200px;font-size:12px">${x.a?esc([...x.a.v].join(', ')):''}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="2">합계 ${rows.length}곳</td><td class="n">${won(sum(rows,'open'))}</td><td class="n">${won(sum(rows,'dr'))}</td><td class="n">${won(sum(rows,'cr'))}</td><td class="n">${won(sum(rows,'bal'))}</td><td class="n">${won(sum(rows,'bank'))}</td><td></td><td></td></tr></tfoot></table></div>
+  ${unk.length?`<div class="card mt"><h3>세무사 거래처와 이름이 안 맞는 앱 업체 <small>${unk.length}곳. 고르면 다음부터 맞춰집니다</small></h3><table class="dense"><thead><tr><th>앱 업체명</th><th class="n">건수</th><th class="n">입금</th><th class="n">출금</th><th>세무사 거래처</th></tr></thead><tbody>
+   ${unk.slice(0,80).map(([k,o])=>{ const v=k.slice(1); return `<tr><td>${esc(v)}</td><td class="n">${o.n}</td><td class="n">${o.in?won(o.in):''}</td><td class="n">${o.out?won(o.out):''}</td><td>${v==='(업체 없음)'?'':`<select onchange="kSetParty(${esc(JSON.stringify(v))},this.value)"><option value="">고르기</option>${opts.map(p=>`<option>${esc(p)}</option>`).join('')}</select>`}</td></tr>` }).join('')}</tbody></table></div>`:''}
+  <p class="muted mt" style="font-size:12.5px">${isAR?'외상매출금 대변은 은행 입금 말고도 받을어음, 매입 상계가 들어가므로 은행 입금과 차이가 날 수 있습니다.':'외상매입금 차변은 은행 출금 말고도 하이패스, 수리비, 요소수 같은 차주 공제와 매출 상계가 들어가므로 은행 출금과 차이가 날 수 있습니다.'}</p>` }
+function exportKLedger(){ if(typeof XLSX==='undefined'){ toast('엑셀 모듈을 불러오지 못했습니다'); return } const L=(klab.ledgers||{})[kla]; if(!L) return; const isAR=catOf(kla)==='자산', by=kLedgerApp(L,kla);
+  const S=[['코드','거래처','전기이월','차변','대변','잔액','앱 은행 '+(isAR?'입금':'출금'),'앱 업체명']]; L.rows.forEach(r=>{ const a=by.get(r[1]); S.push([r[0],r[1],r[2],r[3],r[4],r[5],a?(isAR?a.in:a.out):0,a?[...a.v].join(', '):'']) });
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(S),kla); XLSX.writeFile(wb,`거래처원장_${kla}.xlsx`) }
+const kBal = (acct, name) => { const L=(klab.ledgers||{})[acct]; if(!L) return null; const p=kPartyOf(name); const r=p&&L.rows.find(r=>r[1]===p); return r?{party:p, bal:r[5], at:L.period}:undefined };
+
+// 매출전표: 운행일보 매출 → 거래처별 월 1건 (외상매출금 / 부가세예수금, 운송료수입)
+function salesSlips(){ const by=[...groupBy(enriched(),'client').entries()].map(([c,v])=>{ const s=Math.round(sum(v,'supply')); const vat=Math.round(s*.1); return {c, n:v.length, s, vat, tot:s+vat, party:kPartyOf(c)} }).filter(x=>x.s).sort((a,b)=>b.tot-a.tot);
+  return by.map((x,i)=>{ const p=x.party||x.c; return {date:MONTH+'-'+String(MEND).padStart(2,'0'), no:String(50001+i), x, lines:[{acct:'외상매출금',memo:'운송료',party:p,dr:x.tot,cr:0},{acct:'부가세예수금',memo:'운송료',party:p,dr:0,cr:x.vat},{acct:'운송료수입',memo:'운송료',party:p,dr:0,cr:x.s}]} }) }
+function salesTab(){ const S=salesSlips(); const X=S.map(s=>s.x);
+  return `<div class="filters" style="margin-bottom:10px"><span class="muted">운행일보 ${MLABEL} 매출 기준, 거래처마다 한 장 (세무사 견본: 외상매출금 / 부가세예수금, 운송료수입)</span> <button class="btn sm pri" onclick="kPrint(salesSlips(),'${MLABEL} 매출전표')">케이랩 양식 인쇄</button> <button class="btn sm" onclick="exportSales()">엑셀 저장</button></div>
+  <div class="tbl-wrap"><table class="dense"><thead><tr><th>No.</th><th>일자</th><th>거래처 (운행일보)</th><th>세무사 거래처</th><th class="n">운행</th><th class="n">외상매출금 (차변)</th><th class="n">부가세예수금 (대변)</th><th class="n">운송료수입 (대변)</th></tr></thead><tbody>
+  ${S.map(s=>`<tr><td>${s.no}</td><td>${s.date}</td><td><b>${esc(s.x.c)}</b></td><td>${s.x.party?esc(s.x.party):'<span class="tag t-mute">이름 그대로</span>'}</td><td class="n">${s.x.n}</td><td class="n">${won(s.x.tot)}</td><td class="n">${won(s.x.vat)}</td><td class="n">${won(s.x.s)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">이 달 운행이 없습니다</td></tr>'}
+  </tbody><tfoot><tr><td colspan="4">합계 ${S.length}장</td><td class="n">${sum(X,'n')}</td><td class="n">${won(sum(X,'tot'))}</td><td class="n">${won(sum(X,'vat'))}</td><td class="n">${won(sum(X,'s'))}</td></tr></tfoot></table></div>
+  <p class="muted mt" style="font-size:12.5px">부가세는 공급가액의 10%를 원 단위 반올림했습니다. 실제 세금계산서 금액과 다르면 세금계산서 기준으로 맞춰 주세요. 세무사 거래처 이름은 거래처 원장을 올리면 자동으로 맞춰집니다.</p>` }
+function exportSales(){ if(typeof XLSX==='undefined'){ toast('엑셀 모듈을 불러오지 못했습니다'); return } const S=[['일자','No.','구분','계정과목','거래처','적요','차변','대변']];
+  salesSlips().forEach(s=>s.lines.forEach(l=>S.push([s.date,s.no,l.dr?'차변':'대변',l.acct,l.party,l.memo,l.dr||'',l.cr||''])));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(S),'매출전표'); XLSX.writeFile(wb,`매출전표_${MONTH}.xlsx`) }
+
+// 케이랩 양식 대체전표 인쇄 (순백지, A4 세로 한 장에 2장, 한 장에 6줄)
+function kFromJournal(E){ const seq={}; return E.map(e=>{ const n=(seq[e.date]=(seq[e.date]||0)+1);
+  const lines=e.rows.map(([side,a,v])=>{ const m=String(a).match(/^보통예금\((.+)\)$/); const bank=m&&accts.some(x=>x.name===m[1]);
+    return {acct:String(a).startsWith('보통예금')?'보통예금':kName(a), memo:e.t||e.memo, party:bank?kBankName(m[1]):(kPartyOf(e.v)||e.v), dr:side==='차변'?v:0, cr:side==='대변'?v:0} });
+  lines.sort((a,b)=>(b.dr?1:0)-(a.dr?1:0)); return {date:e.date, no:String(n).padStart(5,'0'), lines} }) }
+function kSlipHtml(s){ const L=s.lines, P=[]; for(let i=0;i<L.length;i+=6) P.push(L.slice(i,i+6)); const dr=sum(L,'dr'), cr=sum(L,'cr'), d=String(s.date).split('-');
+  return P.map((ls,pi)=>`<div class="kslip"><div class="kt">(&nbsp; 대체 &nbsp;)&nbsp;&nbsp; 전 &nbsp;&nbsp;표</div><div class="kd">일자: ${d[0]}년 ${d[1]}월 ${d[2]}일</div>
+   <table><thead><tr><th rowspan="2" style="width:27%">계 정 과 목</th><th rowspan="2">적 &nbsp;&nbsp;&nbsp; 요</th><th colspan="2">금 &nbsp;&nbsp;&nbsp; 액</th></tr><tr><th style="width:17%">차 &nbsp; 변</th><th style="width:17%">대 &nbsp; 변</th></tr></thead><tbody>
+   ${Array.from({length:6},(_,k)=>{ const l=ls[k]; return `<tr><td class="ka">${l?esc(l.acct):''}</td><td><div>${l?esc(l.memo):''}</div><div class="kp">${l?esc(l.party||''):'&nbsp;'}</div></td><td class="n">${l&&l.dr?won(l.dr):''}</td><td class="n">${l&&l.cr?won(l.cr):''}</td></tr>` }).join('')}
+   </tbody><tfoot><tr><td colspan="2" style="text-align:center">합 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 계</td><td class="n">${pi===P.length-1?won(dr):''}</td><td class="n">${pi===P.length-1?won(cr):''}</td></tr></tfoot></table>
+   <div class="kf"><span>No. ${esc(s.no||'')}</span><span>회사명: ${COMPANY}</span></div></div>`).join('') }
+function kPrint(S, title){ if(!S||!S.length){ toast('인쇄할 전표가 없습니다'); return } const many=S.length>400;
+  openModal(`<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><div><h2 style="margin:0">${esc(title)} <small>${S.length}건</small></h2><div class="muted" style="font-size:12.5px">세무사 사무실 케이랩 출력본(순백지, A4 세로 한 장에 2장)과 같은 모양입니다.${many?' 400건이 넘어 앞 400건만 보입니다. 기간을 나눠 인쇄해 주세요.':''}</div></div>
+   <div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">닫기</button><button class="btn pri" onclick="document.body.classList.add('printing');window.print();document.body.classList.remove('printing')">인쇄 / PDF</button></div></div>
+   <div class="kprint">${S.slice(0,400).map(kSlipHtml).join('')}</div>`) }
+
+// ---------- 대체전표 (은행을 거치지 않는 전표: 급여, 카드 명세, 차주 공제, 상계, 받을어음, 기초잔액) ----------
+// 서버 자료 jv: {id, date, kind, memo, lines:[{acct, vendor, text, dr, cr}], total, src:'manual'|'klab'|'open', by, at}
+let jvs = LS.get('jv', null) || (SA_USE?(SA.jv||[]):[]).map(j=>({...j, lines:(j.lines||[]).map(l=>({...l}))}));
+const saveJv = () => LS.set('jv', jvs);
+const JV_KINDS = ['급여','카드','차주 공제','상계','받을어음','기초잔액','기타'];
+const jvTotal = j => (j.lines||[]).reduce((s,l)=>s+(+l.dr||0),0);
+const JV_TPL = {
+  '급여': m=>[{acct:'급여',dr:'',cr:'',vendor:'',text:'급여-'+m},{acct:'예수금',vendor:'국민건강보험공단',text:'국민연금'},{acct:'예수금',vendor:'국민건강보험공단',text:'건강보험'},{acct:'예수금',vendor:'국민건강보험공단',text:'장기요양보험'},{acct:'예수금',vendor:'국민건강보험공단',text:'고용보험'},{acct:'예수금',vendor:'세무서',text:'소득세'},{acct:'예수금',vendor:'시청',text:'지방소득세'},{acct:'미지급비용',vendor:'',text:'급여-'+m}],
+  '카드': m=>[{acct:'차량유지비',text:'카드 명세'},{acct:'여비교통비',text:'카드 명세'},{acct:'복리후생비',text:'카드 명세'},{acct:'미지급금',vendor:'기업카드',text:'카드 대금'}],
+  '차주 공제': m=>[{acct:'외상매입금',vendor:'',text:'수리비'},{acct:'차량유지비',vendor:'',text:'수리비'}],
+  '상계': m=>[{acct:'외상매입금',vendor:'',text:'미수금 상계'},{acct:'외상매출금',vendor:'',text:'미수금 상계'}],
+  '받을어음': m=>[{acct:'받을어음',vendor:'',text:'운송료-'+m},{acct:'외상매출금',vendor:'',text:'운송료-'+m}],
+  '기타': m=>[{acct:''},{acct:''}] };
+let jvEdit=null;
+function jvModal(id, kind){ if(!canAcct()){ toast('회계, 관리자만 쓸 수 있습니다'); return }
+  const j=id?jvs.find(x=>x.id===id):null; const mm=String(am).slice(5,7);
+  const d=j?JSON.parse(JSON.stringify(j)):{id:'', date:am+'-'+String(new Date(+am.slice(0,4),+am.slice(5),0).getDate()).padStart(2,'0'), kind:kind||'기타', memo:'', lines:(JV_TPL[kind]||JV_TPL['기타'])(mm)};
+  d.lines=d.lines.map(l=>({acct:l.acct||'', vendor:l.vendor||'', text:l.text||'', dr:l.dr||'', cr:l.cr||''})); jvEdit=d; drawJv() }
+function drawJv(){ const d=jvEdit; const dr=d.lines.reduce((s,l)=>s+(+l.dr||0),0), cr=d.lines.reduce((s,l)=>s+(+l.cr||0),0);
+  const vend=[...new Set([...kPartyList().map(p=>p[0]), ...bankTx.map(t=>t.vendor), ...jvs.flatMap(j=>(j.lines||[]).map(l=>l.vendor))].filter(Boolean))].slice(0,1500);
+  openModal(`<h2>${d.id?'대체전표 고치기':'대체전표 쓰기'}</h2>
+  <div class="grid c3"><label class="fld"><span>일자</span><input type="date" value="${esc(d.date)}" onchange="jvEdit.date=this.value"></label>
+   <label class="fld"><span>종류</span><select onchange="jvEdit.kind=this.value">${JV_KINDS.map(k=>`<option ${k===d.kind?'selected':''}>${k}</option>`).join('')}</select></label>
+   <label class="fld"><span>적요 (전표 전체)</span><input value="${esc(d.memo)}" onchange="jvEdit.memo=this.value" placeholder="예: 1월 급여"></label></div>
+  <datalist id="dlJvV">${vend.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+  <div class="tbl-wrap mt"><table class="dense"><thead><tr><th>계정과목</th><th>거래처</th><th>적요</th><th class="n">차변</th><th class="n">대변</th><th></th></tr></thead><tbody>
+  ${d.lines.map((l,i)=>`<tr><td><select onchange="jvEdit.lines[${i}].acct=this.value">${coaOptions(l.acct)}</select></td><td><input list="dlJvV" value="${esc(l.vendor)}" onchange="jvEdit.lines[${i}].vendor=this.value" style="width:170px"></td><td><input value="${esc(l.text)}" onchange="jvEdit.lines[${i}].text=this.value" style="width:150px"></td>
+    <td><input type="number" value="${esc(l.dr)}" onchange="jvEdit.lines[${i}].dr=this.value;drawJv()" style="width:120px;text-align:right"></td><td><input type="number" value="${esc(l.cr)}" onchange="jvEdit.lines[${i}].cr=this.value;drawJv()" style="width:120px;text-align:right"></td>
+    <td style="white-space:nowrap"><button class="btn sm" title="차변과 대변의 차액을 이 줄에 넣음" onclick="jvFill(${i})">차액</button> <button class="btn sm" onclick="jvEdit.lines.splice(${i},1);drawJv()">빼기</button></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="3"><button class="btn sm" onclick="jvEdit.lines.push({acct:'',vendor:'',text:'',dr:'',cr:''});drawJv()">+ 줄 추가</button></td><td class="n">${won(dr)}</td><td class="n">${won(cr)}</td><td>${dr===cr&&dr>0?'<span class="tag t-ok">차대 일치</span>':dr===cr?'':`<span class="tag t-bad">차이 ${won(dr-cr)}</span>`}</td></tr></tfoot></table></div>
+  <p class="muted" style="font-size:12.5px">금액이 없는 줄은 저장할 때 빠집니다. [차액]을 누르면 그 줄에 차변과 대변의 차이를 넣습니다 (예: 급여의 미지급비용 = 총액 − 공제).</p>
+  <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><div>${d.id?`<button class="btn" onclick="jvDel('${esc(d.id)}')">삭제</button>`:''}</div><div style="display:flex;gap:8px"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="jvSave()">저장</button></div></div>`) }
+function jvFill(i){ const L=jvEdit.lines; L[i].dr=''; L[i].cr=''; const dr=L.reduce((s,l)=>s+(+l.dr||0),0), cr=L.reduce((s,l)=>s+(+l.cr||0),0); if(dr>cr) L[i].cr=dr-cr; else if(cr>dr) L[i].dr=cr-dr; drawJv() }
+function jvSave(){ const d=jvEdit; const lines=d.lines.map(l=>({acct:l.acct, vendor:String(l.vendor||'').trim(), text:String(l.text||'').trim(), dr:Math.round(+l.dr||0), cr:Math.round(+l.cr||0)})).filter(l=>l.dr||l.cr);
+  if(!d.date){ toast('일자를 넣어 주세요'); return } if(lines.some(l=>!l.acct)){ toast('계정과목이 빈 줄이 있습니다'); return } if(lines.some(l=>l.dr&&l.cr)){ toast('한 줄에는 차변이나 대변 한쪽만 넣어 주세요'); return }
+  const dr=sum(lines,'dr'), cr=sum(lines,'cr'); if(!dr||dr!==cr){ toast(`차변 ${won(dr)}, 대변 ${won(cr)}: 같아야 저장됩니다`); return }
+  const old=d.id?jvs.find(x=>x.id===d.id):null; for(const m of [d.date, old&&old.date].filter(Boolean)) if(isLocked(m.slice(0,7))){ toast(m.slice(0,7)+' 마감이 잠겨 있습니다'); return }
+  const rec={id:d.id||('j'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)), date:d.date, kind:d.kind, memo:String(d.memo||'').trim(), lines, total:dr, src:old?old.src||'manual':'manual', by:user(), at:nowStr()};
+  if(old) Object.assign(old,rec); else jvs.push(rec); jvs.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0); saveJv(); closeModal(); toast('저장했습니다'); render() }
+function jvDel(id){ const j=jvs.find(x=>x.id===id); if(!j) return; if(isLocked(j.date.slice(0,7))){ toast('마감이 잠겨 있습니다'); return } if(!confirm('이 대체전표를 삭제할까요?')) return; jvs=jvs.filter(x=>x!==j); saveJv(); closeModal(); render() }
+function jvCopyPrev(kind){ if(!canAcct()) return; const pm=new Date(Date.parse(am+'-15')-31*864e5).toISOString().slice(0,7); const src=jvs.filter(j=>j.date.startsWith(pm)&&j.kind===kind);
+  if(!src.length){ toast(`${pm} ${kind} 전표가 없습니다`); return } if(isLocked(am)){ toast(am+' 마감이 잠겨 있습니다'); return }
+  if(!confirm(`${pm} ${kind} 전표 ${src.length}건을 ${am}로 복사할까요? 금액은 복사한 뒤 고쳐 주세요.`)) return;
+  const end=String(new Date(+am.slice(0,4),+am.slice(5),0).getDate()).padStart(2,'0'); const pmm=pm.slice(5), mm=am.slice(5);
+  src.forEach((j,i)=>{ const day=j.date.slice(8)>end?end:j.date.slice(8); jvs.push({...JSON.parse(JSON.stringify(j)), id:'j'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,4), date:am+'-'+day, src:'manual', by:user(), at:nowStr(),
+    memo:String(j.memo||'').split(pmm).join(mm), lines:j.lines.map(l=>({...l, text:String(l.text||'').replace(new RegExp('-'+pmm+'$'),'-'+mm).replace('.'+pm.slice(2,4)+'.'+pmm,'.'+am.slice(2,4)+'.'+mm)}))}) });
+  jvs.sort((a,b)=>a.date<b.date?-1:1); saveJv(); toast(`${src.length}건 복사했습니다`); render() }
+const jvLineTxt = l => `${esc(kName(l.acct))} ${won(l.dr||l.cr)}${l.dr?' (차)':' (대)'}${l.vendor?' / '+esc(l.vendor):''}${l.text?' / '+esc(l.text):''}`;
+let jvk='';
+pages.jvp = () => { const v=jvs.filter(j=>j.date.startsWith(am)&&j.kind!=='기초잔액'&&(!jvk||j.kind===jvk)); const all=jvs.filter(j=>j.date.startsWith(am)&&j.kind!=='기초잔액');
+  const cnt=k=>all.filter(j=>j.kind===k).length;
+  return header('대체전표', '은행을 거치지 않는 전표입니다. 월말 급여(예수금, 미지급비용), 카드 사용 명세(미지급금), 차주 공제(수리비, 하이패스, 요소수), 매입 매출 상계, 받을어음 받기를 여기에 씁니다. 은행 거래는 거래 분류에서 자동으로 전표가 됩니다.',
+    `${amSelect()}<select onchange="if(this.value){ jvModal(null,this.value); this.value='' }"><option value="">+ 대체전표 쓰기</option>${JV_KINDS.filter(k=>k!=='기초잔액').map(k=>`<option>${k}</option>`).join('')}</select><button class="btn" onclick="jvCopyPrev('급여')">지난달 급여 복사</button><button class="btn" onclick="kPrint(jvToK(jvs.filter(j=>j.date.startsWith(am)&&j.kind!=='기초잔액')),'${am} 대체전표')">케이랩 양식 인쇄</button>`)+
+  `<div class="chips" style="margin-bottom:10px"><button class="${!jvk?'on':''}" onclick="jvk='';render()">전체 ${all.length}</button>${JV_KINDS.filter(k=>k!=='기초잔액'&&cnt(k)).map(k=>`<button class="${jvk===k?'on':''}" onclick="jvk='${k}';render()">${k} ${cnt(k)}</button>`).join('')}</div>
+  <div class="tbl-wrap"><table class="dense"><thead><tr><th>일자</th><th>종류</th><th>적요</th><th>내용</th><th class="n">금액</th><th>입력</th><th></th></tr></thead><tbody>
+  ${v.map(j=>`<tr><td>${j.date.slice(5)}</td><td><span class="tag t-mute">${esc(j.kind)}</span>${j.src==='klab'?' <span class="tag t-info" title="세무사 장부(케이랩)에서 가져옴">케이랩</span>':''}</td><td>${esc(j.memo||'')}</td><td style="white-space:normal;font-size:12.5px">${j.lines.map(jvLineTxt).join('<br>')}</td><td class="n">${won(jvTotal(j))}</td><td style="font-size:12px">${esc(j.by||'')}</td><td><button class="btn sm" onclick="jvModal('${esc(j.id)}')">열기</button></td></tr>`).join('')||`<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">이 달 대체전표가 없습니다. 위 [+ 대체전표 쓰기]에서 종류를 고르면 틀이 채워집니다.</td></tr>`}
+  </tbody><tfoot><tr><td colspan="4">합계 ${v.length}건</td><td class="n">${won(v.reduce((s,j)=>s+jvTotal(j),0))}</td><td colspan="2"></td></tr></tfoot></table></div>` };
+const jvToK = J => { const seq={}; return J.map(j=>{ const n=(seq[j.date]=(seq[j.date]||0)+1); return {date:j.date, no:String(n).padStart(5,'0'), lines:[...j.lines].sort((a,b)=>(b.dr?1:0)-(a.dr?1:0)).map(l=>({acct:kName(l.acct), memo:l.text||j.memo, party:l.vendor, dr:l.dr, cr:l.cr}))} }) };
+// 세무사 장부에서 은행 무관 대체전표 가져오기 (2026년 이어받기)
+function kImportJv(){ if(!canAcct()||!kRes) return; const have=new Set(jvs.map(j=>j.id)); const unk=new Set();
+  const add=kRes.noBank.map(s=>{ const id='k'+s.date.replace(/-/g,'')+'_'+s.no; if(have.has(id)) return null; const lines=s.lines.map(l=>{ const a=kBase(l.acct); if(!COA_CAT[a]) unk.add(l.acct); return {acct:a, vendor:l.party, text:l.memo, dr:l.dr, cr:l.cr} });
+    return {id, date:s.date, kind:kSlipType(s).replace(/ \(.*$/,'').replace('카드 대금 명세','카드').replace('매입, 매출 상계','상계').replace('지입차주 공제','차주 공제').replace('기타 대체','기타'), memo:s.lines[0].memo, lines, total:sum(s.lines,'dr'), src:'klab', by:user(), at:nowStr()} }).filter(Boolean);
+  const locked=add.filter(j=>isLocked(j.date.slice(0,7))).length; const ok=add.filter(j=>!isLocked(j.date.slice(0,7)));
+  if(!ok.length){ toast(locked?`잠긴 달 ${locked}건뿐이라 가져오지 못했습니다`:'가져올 새 전표가 없습니다 (이미 가져옴)'); return }
+  if(!confirm(`세무사 장부의 은행 무관 대체전표 ${ok.length}건을 앱 대체전표로 가져올까요?${unk.size?`\n앱 계정 목록에 없는 계정: ${[...unk].join(', ')}`:''}${locked?`\n잠긴 달 ${locked}건은 건너뜁니다.`:''}`)) return;
+  jvs.push(...ok); jvs.sort((a,b)=>a.date<b.date?-1:1); saveJv(); toast(`${ok.length}건을 가져왔습니다. 대체전표 메뉴에서 볼 수 있습니다`); render() }
+
+// ---------- 장부: 모든 전표를 한 줄씩 (일반전표 + 대체전표 + 매출전표 + 기초잔액) ----------
+const BOOK_Y = () => String(am).slice(0,4);
+const monthEnd = m => m+'-'+String(new Date(+m.slice(0,4),+m.slice(5),0).getDate()).padStart(2,'0');
+let _pc=null;
+function pCanon(v){ v=String(v||'').trim(); if(!v) return ''; if(!_pc||_pc.k!==klab) _pc={k:klab,m:new Map()}; if(_pc.m.has(v)) return _pc.m.get(v); const r=kPartyOf(v)||v; _pc.m.set(v,r); return r }
+function tripSales(from,to){ const T=[...baseTrips,...addedTrips].filter(t=>t.date>=from&&t.date<=to); const by=new Map();
+  T.forEach(t=>{ const k=String(t.date).slice(0,7)+'|'+t.client; const s=calc(t).supply; by.set(k,(by.get(k)||0)+s) });
+  return [...by.entries()].map(([k,s])=>{ const [m,c]=k.split('|'); const sup=Math.round(s), vat=Math.round(sup*.1); return {m,c,sup,vat} }).filter(x=>x.sup) }
+// 대출 계좌(기업자금 상품)는 장기차입금으로 봄. 2025년 말 재무상태표에 단기차입금이 없고 장기차입금 안에 들어 있음
+const LOAN_ACCT = '장기차입금';
+const bsJv = y => jvs.find(j=>j.id==='open_'+y+'_bs');
+function bsCatRefresh(){ BS_CAT={}; jvs.forEach(j=>{ if(/_bs$/.test(j.id)) j.lines.forEach(l=>{ if(l.cat) BS_CAT[String(l.acct).replace(/\(.*$/,'')]=l.cat }) }) }
+function bookEntries(from, to){ const E=[]; bsCatRefresh();
+  // 은행 계좌 기초잔액: 계좌 관리 값. 재무상태표 기초잔액이 있으면 그 보통예금을 계좌별로 나누고 차이는 기초차액. 없으면 맞은편은 기초차액(임시)
+  const yr=from.slice(0,4); const BJ=bsJv(yr);
+  if(from<=yr+'-01-01'&&yr+'-01-01'<=to&&ACCT_START.slice(0,4)===yr){
+    if(BJ){ const bsBank=BJ.lines.filter(l=>l.acct==='보통예금').reduce((t,l)=>t+(+l.dr||0)-(+l.cr||0),0);
+      const rows=accts.filter(a=>+a.opening&&!a.loan).map(a=>{ const v=+a.opening; return {acct:'보통예금', party:a.name, text:'기초잔액 (계좌 관리)', dr:v>0?v:0, cr:v<0?-v:0} });
+      if(bsBank) rows.push({acct:'보통예금', party:'', text:'세무사 재무상태표 보통예금을 계좌별로 나눔', dr:bsBank<0?-bsBank:0, cr:bsBank>0?bsBank:0});
+      const d=rows.reduce((t,r)=>t+r.dr-r.cr,0); if(d) rows.push({acct:'기초차액', party:'', text:'세무사 보통예금과 계좌 잔액 차이 (세무사 확인)', dr:d<0?-d:0, cr:d>0?d:0});
+      if(rows.length) E.push({date:yr+'-01-01', src:'open', kind:'기초잔액', id:'open:accts', memo:'은행 계좌 기초잔액 (재무상태표 보통예금을 계좌별로)', rows}) }
+    else if(!jvs.some(j=>j.kind==='기초잔액'&&j.date.startsWith(yr)&&j.lines.some(l=>l.acct==='보통예금'))){
+      const rows=accts.filter(a=>+a.opening).map(a=>{ const v=+a.opening; return {acct:a.loan?LOAN_ACCT:'보통예금', party:a.name, text:a.loan?'기초잔액 (대출 계좌)':'기초잔액', dr:v>0?v:0, cr:v<0?-v:0} }); const d=rows.reduce((t,r)=>t+r.dr-r.cr,0);
+      if(d) rows.push({acct:'기초차액', party:'', text:'계좌 기초잔액 맞은편 (재무상태표 받으면 정리)', dr:d<0?-d:0, cr:d>0?d:0});
+      if(rows.length) E.push({date:yr+'-01-01', src:'open', kind:'기초잔액', id:'open:accts', memo:'기초잔액 (계좌 관리)', rows}) } }
+  const L=bankTx.filter(t=>t.date>=from&&t.date<=to).flatMap(txLines).sort((a,b)=>a.tx.dt<b.tx.dt?-1:1);
+  const loanA=new Set(accts.filter(a=>a.loan).map(a=>a.name));
+  journal(L).forEach(e=>E.push({date:e.date, src:'bank', kind:'일반', id:e.id, memo:e.t||e.memo, rows:e.rows.map(([s,a,v])=>{ const m=String(a).match(/^보통예금\((.+)\)$/); return {acct:m?(loanA.has(m[1])?LOAN_ACCT:'보통예금'):a, party:m?m[1]:pCanon(e.v), text:e.t||'', dr:s==='차변'?v:0, cr:s==='대변'?v:0} })}));
+  jvs.filter(j=>j.date>=from&&j.date<=to).forEach(j=>{ const pA=BJ&&j.kind==='기초잔액'&&j!==BJ&&String(j.id).startsWith('open_'+yr+'_')?String(j.id).slice(('open_'+yr+'_').length):'';
+    E.push({date:j.date, src:'jv', kind:j.kind, id:j.id, memo:j.memo||(j.lines[0]&&j.lines[0].text)||'', rows:j.lines.map(l=>pA&&l.acct==='기초차액'?{acct:pA, party:'', text:'거래처별 전기이월로 나눔 (재무상태표 합계와 차이)', dr:+l.dr||0, cr:+l.cr||0}:{acct:l.acct, party:pCanon(l.vendor), text:l.text||j.memo||'', dr:+l.dr||0, cr:+l.cr||0})}) });
+  tripSales(from,to).forEach(x=>{ const d=monthEnd(x.m), p=pCanon(x.c); if(d<from||d>to) return; E.push({date:d, src:'sales', kind:'매출', id:'s:'+x.m+':'+x.c, memo:'운송료', rows:[{acct:'외상매출금',party:p,text:'운송료',dr:x.sup+x.vat,cr:0},{acct:'부가세예수금',party:p,text:'운송료',dr:0,cr:x.vat},{acct:'운송료수입',party:p,text:'운송료',dr:0,cr:x.sup}]}) });
+  return E.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0) }
+const BOOK_SRC = {open:'기초', bank:'은행', jv:'대체', sales:'매출'};
+const isDrSide = a => { const c=catOf(a); return c==='자산'||c==='비용' };
+function trialBal(E){ const m=new Map(); E.forEach(e=>e.rows.forEach(r=>{ const o=m.get(r.acct)||{a:r.acct,dr:0,cr:0}; o.dr+=r.dr; o.cr+=r.cr; m.set(r.acct,o) }));
+  return [...m.values()].map(o=>({...o, cat:catOf(o.a), bal:isDrSide(o.a)?o.dr-o.cr:o.cr-o.dr})).sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat)||COA.findIndex(x=>x[0]===a.a)-COA.findIndex(x=>x[0]===b.a)||a.a.localeCompare(b.a,'ko')) }
+let bt='cash', bAcct='외상매출금', bParty='', bq='', bnz=true;
+function bookRange(){ const y=BOOK_Y(); return [y+'-01-01', y+'-12-31'] }
+// 자료가 있는 마지막 달 (은행 거래 기준)
+const bookLastM = y => bankTx.reduce((m,t)=>{ const d=String(t.date).slice(0,7); return d.startsWith(y)&&d>m?d:m },y+'-01');
+pages.books = () => { const [from,to]=bookRange(); const E=bookEntries(from,to);
+  const tabs=[['cash','자금 흐름'],['trial','합계잔액시산표'],['pl','손익계산서'],['bs','재무상태표'],['gl','계정별원장'],['party','거래처원장'],['open','기초잔액']];
+  const unc=E.reduce((n,e)=>n+e.rows.filter(r=>catOf(r.acct)==='기타').length,0); const nSales=E.filter(e=>e.src==='sales').length;
+  const sm=new Set(E.filter(e=>e.src==='sales').map(e=>e.date.slice(0,7))); const noSale=[...new Set(E.filter(e=>e.src==='bank').map(e=>e.date.slice(0,7)))].filter(m=>!sm.has(m)).sort();
+  const body=bt==='cash'?bookCash():bt==='trial'?bookTrial(E):bt==='pl'?bookPL(E):bt==='bs'?bookBS(E):bt==='gl'?bookGL(E):bt==='party'?bookParty(E):bookOpen();
+  return header('장부', `${from.slice(0,4)}년 1월 ~ 12월. 은행 거래(일반전표), 대체전표, 운행일보 매출(매출전표), 기초잔액을 모두 모은 장부입니다. 세무 신고 때는 [세무사 전달 엑셀]을 보내면 됩니다.`,
+    `<button class="btn pri" onclick="exportBooks()">세무사 전달 엑셀</button>`)+
+  `${unc?`<div class="note" style="margin-bottom:10px">계정이 없거나 계정 목록에 없는 줄이 ${unc}줄 있습니다 (미분류, 계좌 없는 직접 입력, 계정 칸에 업체 이름). 시산표의 '기타'에서 눌러 고쳐 주세요. <button class="btn sm" onclick="lf.status='check';saveLf();go('ledger')">거래 분류</button></div>`:''}
+  ${noSale.length&&bt!=='cash'?`<div class="note" style="margin-bottom:10px;background:#fff6e5;border-color:#f0c36d">${noSale.map(m=>+m.slice(5)+'월').join(', ')}은 운행일보가 없어 매출(외상매출금, 운송료수입, 부가세예수금)이 빠져 있습니다. 그래서 외상매출금이 마이너스로 보이고 손익도 맞지 않습니다. 홈택스 세금계산서 목록 엑셀(매출, 매입)을 받으면 이 달들을 채울 수 있습니다.</div>`:''}
+  ${!bsJv(from.slice(0,4))&&bt!=='cash'&&bt!=='bs'?`<div class="note" style="margin-bottom:10px">${+from.slice(0,4)-1}년 말 재무상태표가 아직 들어가지 않았습니다. [기초잔액] 탭에서 세무사 재무상태표를 붙여 넣어 주세요.</div>`:''}
+  <div class="chips" style="margin-bottom:12px">${tabs.map(([k,l])=>`<button class="${bt===k?'on':''}" onclick="bt='${k}';render()">${l}</button>`).join('')}</div>${body}
+  <p class="muted mt" style="font-size:12px">매출전표는 운행일보가 있는 달만 자동으로 들어갑니다 (${nSales}장). 매입계산서(지입 운반비, 자재)는 견본을 받은 뒤 붙입니다.</p>` };
+// 자금 흐름: 사무실 돈이 어디서 들어와 어디로 나갔는지 월별로 한 표에 (케이랩을 쓰던 주된 이유)
+const CF_IN = [['운송료 받음',['외상매출금','받을어음','운송료수입','선수금']],['빌린 돈',['단기차입금','장기차입금','주임종단기','가수금']],['이자, 임대료 등',['이자수익','임대료','잡이익','정기적금','대여금','주임종단기대여금']]];
+const CF_OUT = [['운반비 지급 (지입, 용차)',['외상매입금']],['급여',['급여','제수당','미지급비용']],['세금, 4대보험',['예수금','세금과공과','부가세예수금','선납세금','보험료']],['카드 대금',['미지급금']],['빚 갚기, 이자',['단기차입금','장기차입금','주임종단기','이자비용','가수금']],['차량유지비',['차량유지비']],['그 밖의 경비',['복리후생비','수수료비용','임차료','접대비','통신비','도서인쇄비','여비교통비','전력비','광고선전비','소모품비','수선비','기부금','잡손실','매출채권처분손실']]];
+function cashFlow(y, to){ const ms=[]; for(let m=1;m<=+to.slice(5,7);m++) ms.push(y+'-'+String(m).padStart(2,'0'));
+  const own=new Set(accts.filter(a=>!a.loan).map(a=>a.name)); let open=accts.filter(a=>!a.loan).reduce((s,a)=>s+(+a.opening||0),0);   // 대출 계좌는 시재가 아님
+  bankTx.forEach(t=>{ if(t.account&&own.has(t.account)&&String(t.date)<y+'-01-01') open+=(+t.in||0)-(+t.out||0) });
+  const cell={}; const add=(dir,g,a,m,v)=>{ const k=dir+'|'+g+'|'+a; (cell[k]=cell[k]||{dir,g,a,v:{}}).v[m]=(cell[k].v[m]||0)+v };
+  bankTx.forEach(t=>{ if(!t.account||!own.has(t.account)) return; const m=String(t.date).slice(0,7); if(!ms.includes(m)) return;
+    txLines(t).forEach(l=>{ const a=l.acct||'(미분류)'; const dir=l.dir==='입금'?'in':'out';
+      if(a==='보통예금'){ add(dir,'계좌끼리 옮김',l.account,m,l.amt); return }
+      if(dir==='out'&&a==='장기차입금'&&(l.prin||l.int)){ const pr=Math.min(Math.abs(l.prin)||Math.max(l.amt-Math.abs(l.int),0),l.amt); add('out','빚 갚기, 이자','장기차입금',m,pr); if(l.amt-pr) add('out','빚 갚기, 이자','이자비용',m,l.amt-pr); return }
+      const G=(dir==='in'?CF_IN:CF_OUT).find(([,as])=>as.includes(a)); add(dir,G?G[0]:(dir==='in'?'그 밖의 입금':'그 밖의 출금'),a,m,l.amt) }) });
+  return {ms, open, rows:Object.values(cell)} }
+let cfOpenG={};   // 펼친 묶음. 장부를 열 때마다 모두 닫힌 상태로 시작 (go에서 비움)
+function cfOpenAll(on){ cfOpenG={}; if(on) cashFlow(BOOK_Y(), bookRange()[1]).rows.forEach(r=>{ cfOpenG[r.dir+r.g]=true }); render() }
+let cfSel=null;   // 고른 달 목록 (null이면 전체)
+function cfPick(m){ const a=new Set(cfSel||[]); a.has(m)?a.delete(m):a.add(m); cfSel=a.size?[...a].sort():null; render() }
+function cfRecent(n){ const y=BOOK_Y(), l=bookLastM(y); const r=[]; for(let i=n-1;i>=0;i--){ const d=new Date(+l.slice(0,4),+l.slice(5)-1-i,1); if(String(d.getFullYear())===y) r.push(y+'-'+String(d.getMonth()+1).padStart(2,'0')) } cfSel=r; render() }
+let cfUnit='man';   // 12달을 한 화면에: 기본 만원 단위
+const cfFmt = v => { if(!v) return ''; if(cfUnit!=='man') return won(v); const r=Math.round(v/1e4); return r? r.toLocaleString('ko-KR') : (v<0?'-':'')+'1 미만' };
+function cfChart(ms, inM, outM, closeM, fut){ const n=ms.length, W=n*100, H=150, top=10, ch=H-top-4; const mx=Math.max(1,...ms.map(m=>Math.max(inM(m),outM(m))));
+  const bw=22, gx=W/n; const y=v=>top+ch-(v/mx)*ch;
+  const msD=ms.filter(m=>!fut(m)); const cmin=Math.min(0,...msD.map(m=>closeM[m])), cmax=Math.max(1,...msD.map(m=>closeM[m])); const yc=v=>top+ch-((v-cmin)/(cmax-cmin||1))*ch;
+  const pts=msD.map(m=>`${(ms.indexOf(m)+.5)*gx},${yc(closeM[m])}`).join(' ');
+  const tip=m=>`${+m.slice(5)}월\n들어온 돈 ${won(inM(m))}원 (${korWon(inM(m))})\n나간 돈 ${won(outM(m))}원 (${korWon(outM(m))})\n남은 돈 ${won(inM(m)-outM(m))}원\n월말 시재 ${won(closeM[m])}원\n눌러서 경리일보 보기`;
+  const go_=m=>`am='${m}';LS.set('am',am);go('daily')`;
+  // 막대와 선만 SVG로 늘리고, 달 이름과 점은 HTML로 그려서 글자가 찌그러지지 않게
+  return `<div class="card cfc" style="margin-bottom:12px;padding:12px 16px"><div style="display:flex;gap:16px;align-items:center;font-size:12.5px;color:var(--sub);margin-bottom:8px;flex-wrap:wrap"><b style="color:var(--ink,#1c2430);font-size:14px">월별 들어온 돈, 나간 돈</b>
+    <span><i style="display:inline-block;width:10px;height:10px;background:#5b8fc7;border-radius:2px"></i> 들어온 돈</span><span><i style="display:inline-block;width:10px;height:10px;background:#eab07a;border-radius:2px"></i> 나간 돈</span><span><i style="display:inline-block;width:14px;height:2px;background:#2a9d6a;vertical-align:3px"></i> 월말 시재</span><span style="margin-left:auto">달 이름이 빨간색이면 나간 돈이 더 많은 달</span></div>
+    <div style="position:relative;height:${H}px"><svg viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0;width:100%;height:${H}px" preserveAspectRatio="none">
+    ${ms.map((m,i)=>{ const x=(i+.5)*gx; if(fut(m)) return ''; return `<g style="cursor:pointer" onclick="${go_(m)}"><title>${tip(m)}</title><rect x="${x-gx/2}" y="0" width="${gx}" height="${H}" fill="transparent"/>
+      <rect x="${x-bw-2}" y="${y(inM(m))}" width="${bw}" height="${top+ch-y(inM(m))}" fill="#5b8fc7" rx="2"/><rect x="${x+2}" y="${y(outM(m))}" width="${bw}" height="${top+ch-y(outM(m))}" fill="#eab07a" rx="2"/></g>` }).join('')}
+    <polyline points="${pts}" fill="none" stroke="#2a9d6a" stroke-width="2" vector-effect="non-scaling-stroke" style="pointer-events:none"/>
+    <line x1="0" x2="${W}" y1="${top+ch}" y2="${top+ch}" stroke="#d5dbe3" vector-effect="non-scaling-stroke"/></svg>
+    ${msD.map(m=>`<i style="position:absolute;left:calc(${(ms.indexOf(m)+.5)/n*100}% - 3.5px);top:${yc(closeM[m])-3.5}px;width:7px;height:7px;border-radius:50%;background:#2a9d6a;box-shadow:0 0 0 1.5px #fff;pointer-events:none"></i>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(${n},1fr);margin-top:6px">${ms.map(m=>{ const f=fut(m), neg=!f&&inM(m)-outM(m)<0;
+      return `<div style="text-align:center;font-size:12px;font-weight:600;letter-spacing:-.2px;color:${f?'#c3cad5':neg?'#c0392b':'#56637a'}${f?'':';cursor:pointer'}"${f?'':` onclick="${go_(m)}" title="${esc(tip(m))}"`}>${+m.slice(5)}월</div>` }).join('')}</div></div>` }
+function bookCash(){ const [from,to]=bookRange(); const y=from.slice(0,4); const C=cashFlow(y,to); const ms=C.ms; const lastM=bookLastM(y); const fut=m=>m>lastM;
+  const sumBy=(f,m)=>C.rows.filter(f).reduce((s,r)=>s+(r.v[m]||0),0);
+  const isT=r=>r.g==='계좌끼리 옮김';
+  const inM=m=>sumBy(r=>r.dir==='in'&&!isT(r),m), outM=m=>sumBy(r=>r.dir==='out'&&!isT(r),m);
+  let bal=C.open; const openM={}, closeM={}; ms.forEach(m=>{ if(fut(m)) return; openM[m]=bal; bal+=inM(m)-outM(m)+sumBy(r=>r.dir==='in'&&isT(r),m)-sumBy(r=>r.dir==='out'&&isT(r),m); closeM[m]=bal });
+  const V=cfSel&&cfSel.length?ms.filter(m=>cfSel.includes(m)):ms;   // 고른 달만 (비우면 전체)
+  const cur=m=>fut(m)?' fut':'';
+  const td=(v,m,b,red)=>m&&m!=='T'&&fut(m)?'<td class="n fut"></td>':`<td class="n${m==='T'?' tot':m?cur(m):''}"${red&&v<0?' style="color:var(--bad)"':''}>${b&&v?'<b>':''}${cfFmt(v)}${b&&v?'</b>':''}</td>`;
+  const mh=V.map(m=>`<th class="n${cur(m)}">${fut(m)?`${+m.slice(5)}월`:`<a class="cfm" onclick="am='${m}';LS.set('am',am);go('daily')" title="${+m.slice(5)}월 경리일보 보기">${+m.slice(5)}월</a>`}</th>`).join('');
+  const group=(dir,list)=>{ const gs=[...list.map(x=>x[0]), dir==='in'?'그 밖의 입금':'그 밖의 출금'];
+    return gs.map(g=>{ const R=C.rows.filter(r=>r.dir===dir&&r.g===g); if(!R.length) return ''; const k=dir+g; const op=!!cfOpenG[k]; const rt=r=>V.reduce((s,m)=>s+(r.v[m]||0),0);
+      return `<tr class="click cfg${dir==='out'?' cfo':''}" onclick="cfOpenG[${esc(JSON.stringify(k))}]=!cfOpenG[${esc(JSON.stringify(k))}];render()" title="눌러서 ${op?'접기':'펼치기'}"><td style="padding-left:14px"><span style="display:inline-block;width:14px;color:#56637a">${op?'▾':'▸'}</span><b>${esc(g)}</b>${g.startsWith('그 밖')&&R.some(r=>r.a==='(미분류)')?' <span class="tag t-warn">미분류 포함</span>':''}</td>${V.map(m=>td(R.reduce((s,r)=>s+(r.v[m]||0),0),m)).join('')}${td(R.reduce((s,r)=>s+rt(r),0),'T')}</tr>`+
+        (op?R.sort((a,b)=>rt(b)-rt(a)).map(r=>`<tr class="click cfa${dir==='out'?' cfo':''}" onclick="bt='gl';bAcct=${esc(JSON.stringify(r.a))};render()" title="${esc(kName(r.a))} 계정별원장 보기"><td style="padding-left:40px;color:#56637a">${esc(kName(r.a))}</td>${V.map(m=>td(r.v[m]||0,m)).join('')}${td(rt(r),'T')}</tr>`).join(''):'') }).join('') };
+  const B0=balances(lastM), B=B0.filter(x=>!x.a.loan), BL=B0.filter(x=>x.a.loan); const tIn=V.reduce((s,m)=>s+inM(m),0), tOut=V.reduce((s,m)=>s+outM(m),0); const yIn=ms.reduce((s,m)=>s+inM(m),0), yOut=ms.reduce((s,m)=>s+outM(m),0);
+  const tIn2=m=>sumBy(r=>r.dir==='in'&&isT(r),m), tOut2=m=>sumBy(r=>r.dir==='out'&&isT(r),m);
+  return `<div class="grid c4" style="margin-bottom:12px"><div class="kpi"><div class="l">1월 1일 시재</div><div class="v">${won(C.open)}</div></div><div class="kpi"><div class="l">들어온 돈 (올해 누계)</div><div class="v">${won(yIn)}</div></div><div class="kpi"><div class="l">나간 돈 (올해 누계)</div><div class="v">${won(yOut)}</div></div><div class="kpi"><div class="l">지금 시재 (${+lastM.slice(5)}월 말)</div><div class="v" style="color:${closeM[lastM]<0?'var(--bad)':'inherit'}">${won(closeM[lastM])}</div>${BL.length?`<div class="s" style="margin-top:6px">대출 계좌 잔액 ${BL.map(x=>`${esc(x.a.name)} ${won(x.close)}`).join(', ')} (시재에서 뺌)</div>`:''}</div></div>
+  ${cfChart(ms,inM,outM,closeM,fut)}
+  <div class="filters" style="margin-bottom:8px;gap:8px"><div class="chips"><button class="${cfUnit==='won'?'on':''}" onclick="cfUnit='won';render()">원 단위</button><button class="${cfUnit==='man'?'on':''}" onclick="cfUnit='man';render()">만원 단위</button></div>
+   <div class="chips cfpick" title="볼 달을 고릅니다. 고른 달만 구분 칸 바로 옆에 붙어서 나옵니다">${ms.map(m=>`<button class="${V.length<ms.length&&V.includes(m)?'on':''}${fut(m)?' muted':''}" onclick="cfPick('${m}')">${+m.slice(5)}월</button>`).join('')}</div>
+   <button class="btn sm" onclick="cfSel=null;render()" ${V.length<ms.length?'':'disabled'}>전체 달</button><button class="btn sm" onclick="cfRecent(3)">최근 3달</button>
+   <button class="btn sm" onclick="cfOpenAll(${Object.values(cfOpenG).some(Boolean)?'false':'true'})">${Object.values(cfOpenG).some(Boolean)?'모두 접기':'모두 펼치기'}</button>
+   <span class="muted" style="font-size:12.5px">처음에는 묶음만 보입니다. 굵은 묶음 줄을 누르면 아래 계정이 펼쳐집니다. 계정 줄을 누르면 계정별원장, 달 이름을 누르면 그 달 경리일보로 갑니다.</span></div>
+  <div class="cfw"><table class="dense pivot cft"><thead><tr><th>구분${cfUnit==='man'?' <small style="font-weight:400">(만원)</small>':''}</th>${mh}<th class="n tot">${V.length<ms.length?'고른 달 합계':'합계'}</th></tr></thead><tbody>
+  <tr class="cfb"><td><b>월초 시재</b></td>${V.map(m=>td(openM[m],m,0,1)).join('')}<td class="tot"></td></tr>
+  <tr class="cfh cfin"><td><b>들어온 돈</b></td>${V.map(m=>td(inM(m),m,1)).join('')}${td(tIn,'T',1)}</tr>${group('in',CF_IN)}
+  <tr class="cfh cfout"><td><b>나간 돈</b></td>${V.map(m=>td(outM(m),m,1)).join('')}${td(tOut,'T',1)}</tr>${group('out',CF_OUT)}
+  <tr class="cfh cfnet"><td><b>남은 돈 (들어온 돈 − 나간 돈)</b></td>${V.map(m=>td(inM(m)-outM(m),m,1,1)).join('')}${td(tIn-tOut,'T',1,1)}</tr>
+  ${V.some(m=>tIn2(m)!==tOut2(m))?`<tr title="계정을 '보통예금'(계좌끼리 옮김)으로 분류했는데 들어온 쪽과 나간 쪽 금액이 맞지 않는 것. 회사 계좌가 아닌 곳(대표 개인 계좌 등)과 주고받은 돈이면 가수금, 대여금 등으로 고쳐 주세요"><td style="padding-left:14px">계좌끼리 옮김, 짝이 안 맞는 금액 <span class="tag t-warn">확인</span></td>${V.map(m=>td(tIn2(m)-tOut2(m),m)).join('')}<td class="tot"></td></tr>`:''}
+  <tr class="cfb"><td><b>월말 시재</b></td>${V.map(m=>td(closeM[m],m,1,1)).join('')}<td class="tot"></td></tr>
+  </tbody></table></div>
+  <div class="card mt"><h3>${+lastM.slice(5)}월 말 계좌별 잔액 <small>자세한 입출금은 경리일보</small></h3><table class="dense"><tbody>${B.map(x=>`<tr><td>${esc(x.a.name)}</td><td class="n" style="color:${x.close<0?'var(--bad)':'inherit'}">${won(x.close)}</td><td>${x.diff?`<span class="tag t-bad">은행 잔액과 ${won(x.diff)} 차이</span>`:x.bank!=null?'<span class="tag t-ok">은행 잔액과 같음</span>':''}</td></tr>`).join('')}${BL.length?`<tr><td colspan="3" style="padding-top:12px"><b>대출 계좌</b> <span class="muted" style="font-size:12px">시재에 넣지 않고 장부에서는 단기차입금으로 봅니다</span></td></tr>`+BL.map(x=>`<tr><td>${esc(x.a.name)} <span class="tag t-warn">대출</span></td><td class="n">${won(x.close)}</td><td class="muted" style="font-size:12px">빌린 돈 ${won(-x.close)}원 (${korWon(-x.close)})</td></tr>`).join(''):''}</tbody></table></div>
+  <p class="muted" style="font-size:12px">은행 거래 기준 (현금이 실제로 들어오고 나간 것). 계좌끼리 옮긴 돈은 들어온 돈, 나간 돈에서 뺐습니다. 계좌 관리에서 '대출 계좌'로 정한 계좌(기업자금 등)는 시재에서 뺍니다.</p>` }
+
+function bookTrial(E){ const T=trialBal(E); const dr=sum(T,'dr'), cr=sum(T,'cr');
+  return `<div class="tbl-wrap"><table class="dense"><thead><tr><th class="n">차변 잔액</th><th class="n">차변 합계</th><th>계정과목</th><th class="n">대변 합계</th><th class="n">대변 잔액</th></tr></thead><tbody>
+  ${CAT_ORDER.map(c=>{ const v=T.filter(o=>o.cat===c); if(!v.length) return ''; return `<tr><td colspan="5" style="background:var(--bg2,#f4f6f8);font-weight:700">${c}</td></tr>`+v.map(o=>`<tr class="click" onclick="bt='gl';bAcct=${esc(JSON.stringify(o.a))};render()"><td class="n">${o.dr>o.cr?won(o.dr-o.cr):''}</td><td class="n">${won(o.dr)}</td><td>${esc(kName(o.a))}</td><td class="n">${won(o.cr)}</td><td class="n">${o.cr>o.dr?won(o.cr-o.dr):''}</td></tr>`).join('') }).join('')}
+  </tbody><tfoot><tr><td class="n">${won(T.reduce((s,o)=>s+Math.max(o.dr-o.cr,0),0))}</td><td class="n">${won(dr)}</td><td>합계 ${dr===cr?'<span class="tag t-ok">차대 일치</span>':'<span class="tag t-bad">차대 불일치</span>'}</td><td class="n">${won(cr)}</td><td class="n">${won(T.reduce((s,o)=>s+Math.max(o.cr-o.dr,0),0))}</td></tr></tfoot></table></div>` }
+function plData(E){ const T=trialBal(E.filter(e=>e.src!=='open'&&e.kind!=='기초잔액')); const R=T.filter(o=>o.cat==='수익'), X=T.filter(o=>o.cat==='비용'); const r=sum(R,'bal'), x=sum(X,'bal'); return {R,X,r,x,net:r-x} }
+function bookPL(E){ const p=plData(E); const row=(o)=>`<tr class="click" onclick="bt='gl';bAcct=${esc(JSON.stringify(o.a))};render()"><td style="padding-left:24px">${esc(kName(o.a))}</td><td class="n">${won(o.bal)}</td></tr>`;
+  return `<div class="card" style="max-width:640px"><table class="dense"><tbody><tr><td><b>수익</b></td><td class="n"><b>${won(p.r)}</b></td></tr>${p.R.map(row).join('')}
+  <tr><td><b>비용</b></td><td class="n"><b>${won(p.x)}</b></td></tr>${p.X.map(row).join('')}
+  <tr><td style="border-top:2px solid #333"><b>당기 순이익 (세전)</b></td><td class="n" style="border-top:2px solid #333"><b style="color:${p.net<0?'var(--bad)':'inherit'}">${won(p.net)}</b></td></tr></tbody></table>
+  <p class="muted" style="font-size:12px;margin:8px 0 0">감가상각, 법인세, 결산 조정은 세무사가 결산 때 넣습니다. 매입계산서(운반비 원가)가 아직 없으면 순이익이 실제보다 크게 보입니다.</p></div>` }
+// 재무상태표 배치 (세무사 재무상태표 순서)
+const BS_LAYOUT = [
+  ['자산','유동자산','당좌자산',['현금','보통예금','정기적금','외상매출금','받을어음','미수금','선급금','선급비용','부가세대급금','선납세금','대여금','주임종단기대여금']],
+  ['자산','유동자산','재고자산',['상품']],
+  ['자산','비유동자산','투자자산',['장기투자증권','퇴직연금운용자산']],
+  ['자산','비유동자산','유형자산',['차량운반구','비품','건설용장비','시설장치']],
+  ['자산','비유동자산','무형자산',['소프트웨어']],
+  ['자산','비유동자산','기타비유동자산',['임차보증금']],
+  ['부채','유동부채','',['외상매입금','미지급금','예수금','부가세예수금','가수금','단기차입금','주임종단기','미지급세금','미지급비용']],
+  ['부채','비유동부채','',['장기차입금']],
+  ['자본','자본금','',['자본금']],
+  ['자본','이익잉여금','',['이익잉여금','기초차액']]];
+const isContra = a => /^(감가상각누계액|대손충당금)/.test(String(a||''));
+function bsPlace(a, BJ){ const b=String(a).replace(/\(.*$/,''); const p=isContra(a)?(String(a).match(/\((.+)\)/)||[])[1]:''; const k=p||b;
+  for(let i=0;i<BS_LAYOUT.length;i++){ const x=BS_LAYOUT[i][3].indexOf(k); if(x>=0) return [i, x+(p?.5:0)] }
+  const l=BJ&&BJ.lines.find(l=>l.acct===a); if(l&&l.sec){ const i=BS_LAYOUT.findIndex(L=>L[2]===l.sec||(!L[2]&&L[1]===l.sec)); if(i>=0) return [i, 90] }
+  const c=catOf(a); const i=c==='부채'?6:c==='자본'?9:c==='자산'?0:-1; return [i, 99] }
+function bsData(E){ const y=E.length?E[0].date.slice(0,4):BOOK_Y(); const BJ=bsJv(y); const T=trialBal(E); const isO=e=>e.src==='open'||e.kind==='기초잔액';
+  const O=new Map(); E.filter(isO).forEach(e=>e.rows.forEach(r=>{ O.set(r.acct,(O.get(r.acct)||0)+(isDrSide(r.acct)?r.dr-r.cr:r.cr-r.dr)) }));
+  const rows=T.filter(o=>['자산','부채','자본'].includes(o.cat)&&(o.bal||O.get(o.a))).map(o=>({a:o.a, cat:o.cat, open:O.get(o.a)||0, cur:o.bal, pl:bsPlace(o.a,BJ)}));
+  const X=T.filter(o=>o.cat==='기타'&&o.dr!==o.cr).map(o=>({a:o.a, cat:'기타', open:0, cur:o.dr-o.cr}));
+  const net=plData(E).net; const S=(f,k)=>rows.filter(f).reduce((t,r)=>t+r[k],0);
+  const A={open:S(r=>r.cat==='자산','open'), cur:S(r=>r.cat==='자산','cur')+X.reduce((t,r)=>t+r.cur,0)}, L={open:S(r=>r.cat==='부채','open'), cur:S(r=>r.cat==='부채','cur')}, Q={open:S(r=>r.cat==='자본','open'), cur:S(r=>r.cat==='자본','cur')+net};
+  return {BJ, rows, X, net, A, L, Q, gap:A.cur-L.cur-Q.cur, gapO:A.open-L.open-Q.open} }
+function bookBS(E){ const D=bsData(E); const {BJ,rows,X,A,L,Q,net,gap}=D; const y=BOOK_Y(); const lastM=bookLastM(y);
+  const f=(v,o)=>{ if(!v) return ''; const neg=v<0; return `<span style="color:${o&&o.contra?'#8792a2':neg?'var(--bad)':'inherit'}">${o&&o.contra?'(−) '+won(-v):won(v)}</span>` };
+  const dv=(v)=>v?`<span style="color:${v>0?'#1f5d99':'#a8642a'}">${v>0?'+':''}${won(v)}</span>`:'<span class="muted">0</span>';
+  const tr=(lbl,o,c,cls,click)=>`<tr class="${cls||''}${click?' click':''}"${click?` onclick="${click}"`:''}><td${c?` style="padding-left:${c}px"`:''}>${lbl}</td><td class="n">${f(o.open,o)}</td><td class="n">${o.open||o.cur?dv(o.cur-o.open):''}</td><td class="n">${f(o.cur,o)}</td></tr>`;
+  const sub=(f_)=>{ const R=rows.filter(f_); return {open:R.reduce((t,r)=>t+r.open,0), cur:R.reduce((t,r)=>t+r.cur,0), n:R.length} };
+  const acctRow=r=>tr(esc(kName(r.a))+(r.open<0&&!isContra(r.a)?' <span class="tag t-warn" title="세무사 재무상태표에서 마이너스 잔액. 세무사에게 확인">마이너스</span>':''),{...r,contra:isContra(r.a)},isContra(r.a)?52:40,'',`bt='gl';bAcct=${esc(JSON.stringify(r.a))};render()`);
+  const sec=cat=>{ let h=''; const majors=[...new Set(BS_LAYOUT.filter(L_=>L_[0]===cat).map(L_=>L_[1]))];
+    majors.forEach(mj=>{ const idx=BS_LAYOUT.map((L_,i)=>L_[1]===mj&&L_[0]===cat?i:-1).filter(i=>i>=0); const sm=sub(r=>idx.includes(r.pl[0])); if(!sm.n) return;
+      h+=tr(`<b>${mj}</b>`,sm,14,'bsm');
+      idx.forEach(i=>{ const R=rows.filter(r=>r.pl[0]===i).sort((a,b)=>a.pl[1]-b.pl[1]||a.a.localeCompare(b.a,'ko')); if(!R.length) return;
+        if(BS_LAYOUT[i][2]){ h+=tr(BS_LAYOUT[i][2],sub(r=>r.pl[0]===i),26,'bss') } h+=R.map(acctRow).join('') }) });
+    const left=rows.filter(r=>r.cat===cat&&r.pl[0]<0); h+=left.map(acctRow).join(''); return h };
+  const K=(l,o,sub_)=>`<div class="kpi"><div class="l">${l}</div><div class="v">${won(o.cur)}</div><div class="muted" style="font-size:12px">${BJ?`2025년 말보다 ${o.cur-o.open>=0?'+':''}${won(o.cur-o.open)}원`:sub_||''}</div></div>`;
+  const ratio=Q.cur>0&&L.cur>=0?Math.round(L.cur/Q.cur*100):null, ratioO=Q.open>0?Math.round(L.open/Q.open*100):0;
+  const gapAR=rows.filter(r=>(r.a==='외상매출금'||r.a==='외상매입금')&&r.cur<0);
+  return `<div class="grid k4" style="margin-bottom:12px">${K('자산 총계',A)}${K('부채 총계',L)}${K('자본 총계 (올해 순이익 포함)',Q)}
+    <div class="kpi"><div class="l">부채비율 (부채 ÷ 자본)</div><div class="v" style="color:${ratio>200?'var(--bad)':'inherit'}">${ratio===null?'계산 못 함':ratio+'%'}</div><div class="muted" style="font-size:12px">${BJ?`2025년 말 ${ratioO}%`:''} 200% 넘으면 높은 편</div></div></div>
+  ${gapAR.length?`<div class="note" style="margin-bottom:10px;background:#fff6e5;border-color:#f0c36d">'지금' 칸의 ${gapAR.map(r=>r.a).join(', ')}이 크게 마이너스입니다. 돈이 오간 은행 거래는 다 들어왔지만, 그 짝인 매출 세금계산서(운행일보 없는 달)와 지입 매입계산서가 아직 없어서입니다. 홈택스 세금계산서 목록 엑셀을 넣으면 맞춰집니다. 그 전까지는 '${+y-1}년 말' 칸과 은행, 차입금 줄을 보세요.</div>`:''}
+  ${BJ?'':`<div class="note" style="margin-bottom:10px">2025년 말 재무상태표가 아직 들어가지 않았습니다. [기초잔액] 탭에서 세무사 재무상태표를 붙여 넣으면 자본금, 차입금, 고정자산까지 채워집니다.</div>`}
+  <div class="tbl-wrap bst"><table class="dense pivot"><thead><tr><th>과목</th><th class="n">${BJ?(+y-1)+'년 말 (세무사)':y+'년 1월 1일 (기초)'}</th><th class="n">올해 변동</th><th class="n">지금 (${+lastM.slice(5)}월 말까지, 앱 장부)</th></tr></thead><tbody>
+  ${tr('<b>자산</b>',A,0,'bsc')}${sec('자산')}
+  ${X.length?tr(`<b>계정 확인 필요</b> <span class="tag t-warn" title="미분류 거래, 계좌 없는 직접 입력 줄, 계정 칸에 업체 이름이 들어간 거래. 눌러서 고치면 알맞은 계정으로 옮겨짐">${X.length}</span>`,{open:0,cur:X.reduce((t,r)=>t+r.cur,0)},14,'bsm')+X.map(acctRow).join(''):''}
+  ${tr('<b>부채</b>',L,0,'bsc')}${sec('부채')}
+  ${tr('<b>자본</b>',Q,0,'bsc')}${sec('자본')}${tr('올해 당기 순이익 (앱 장부)',{open:0,cur:net},40,'',"bt='pl';render()")}
+  ${gap?tr('맞지 않는 금액 <span class="tag t-bad">확인 필요</span>',{open:0,cur:gap},40):''}
+  ${tr('<b>부채와 자본 총계</b>',{open:L.open+Q.open,cur:L.cur+Q.cur+gap},0,'bsc')}</tbody></table></div>
+  ${rows.some(r=>r.a==='기초차액')?`<p class="muted" style="font-size:12px;margin:8px 0 0">기초차액: ${BJ?'세무사 장부와 앱 자료(계좌 잔액, 거래처 전기이월)가 다른 금액을 잠시 모아 둔 줄입니다. 아래 \'세무사와 맞춰볼 것\'을 확인하면 줄어듭니다.':'2025년 말 재무상태표가 아직 없어 기초잔액의 맞은편으로 임시로 넣은 금액입니다.'}</p>`:''}
+  ${BJ?bsCheck(D):''}
+  <p class="muted" style="font-size:12px;margin:8px 0 0">감가상각, 법인세, 결산 조정은 세무사가 결산 때 넣으므로 '지금' 칸의 고정자산과 순이익은 결산 전 금액입니다. 금액 줄을 누르면 계정별원장으로 갑니다.</p>` }
+// 세무사와 맞춰볼 것: 재무상태표와 앱 자료가 다른 곳, 이상한 잔액
+function bsIssues(D){ const y=BOOK_Y(); const BJ=D.BJ; if(!BJ) return []; const I=[]; const nat=l=>(isDrSide(l.acct)?1:-1)*((+l.dr||0)-(+l.cr||0)); const bsAmt=a=>BJ.lines.filter(l=>l.acct===a).reduce((t,l)=>t+nat(l),0);
+  const bank=accts.filter(a=>!a.loan).reduce((t,a)=>t+(+a.opening||0),0), bb=bsAmt('보통예금');
+  if(bank!==bb) I.push({t:'보통예금', d:`세무사 ${won(bb)}원, 계좌 관리 1월 1일 잔액 합계 ${won(bank)}원 (차이 ${won(bank-bb)}원). 앱은 실제 계좌 잔액을 쓰고 차이는 기초차액에 둡니다. 정기적금(세무사 ${won(bsAmt('정기적금'))}원)이나 빠진 계좌가 있는지 확인.`});
+  accts.filter(a=>a.loan&&+a.opening).forEach(a=>I.push({t:'대출 계좌 '+a.name, d:`잔액 ${won(-a.opening)}원을 세무사 장기차입금 ${won(bsAmt('장기차입금'))}원 안에 들어 있다고 보고 따로 넣지 않았습니다. 맞는지 확인.`}));
+  ['외상매출금','외상매입금'].forEach(a=>{ const pj=jvs.find(j=>j.id==='open_'+y+'_'+a); const v=bsAmt(a); if(!v) return;
+    if(pj){ const ps=pj.lines.filter(l=>l.acct===a).reduce((t,l)=>t+nat(l),0); if(ps!==v) I.push({t:a+' 거래처 합계', d:`재무상태표 ${won(v)}원, 거래처별 전기이월 합계 ${won(ps)}원 (차이 ${won(v-ps)}원은 거래처원장의 '거래처 없음'에 남음).`}) }
+    else I.push({t:a+' 거래처별', d:`재무상태표 합계 ${won(v)}원만 있고 거래처별 금액이 없습니다. [기초잔액] 탭에서 세무사 거래처원장 전기이월을 가져오면 거래처별로 나뉩니다.`, fix:true}) });
+  BJ.lines.filter(l=>!isContra(l.acct)&&nat(l)<0&&l.acct!=='기초차액').forEach(l=>I.push({t:kName(l.acct)+' 마이너스', d:`재무상태표 잔액이 ${won(nat(l))}원입니다. ${catOf(l.acct)==='자산'?'자산':'부채'}이 마이너스인 것은 보통 분류나 정리가 덜 된 것이라 세무사에게 확인.`}));
+  BJ.lines.filter(l=>isContra(l.acct)&&l.prev&&Math.abs(nat(l))===Math.abs(l.prev)).forEach(l=>I.push({t:l.acct, d:`${+y-1}년 말과 ${+y-2}년 말 금액이 같습니다 (${won(Math.abs(l.prev))}원). ${+y-1}년 감가상각이 안 들어갔는지 확인.`}));
+  return I }
+function bsCheck(D){ const I=bsIssues(D); if(!I.length) return '<div class="card mt"><h3>세무사와 맞춰볼 것</h3><p class="muted">맞지 않는 곳이 없습니다.</p></div>';
+  return `<div class="card mt"><h3 style="display:flex;align-items:center;gap:8px">세무사와 맞춰볼 것 <small>${I.length}건</small> <button class="btn sm" style="margin-left:auto" onclick="bsCopyQ()">질문 목록 복사</button></h3><table class="dense gtbl" style="table-layout:fixed;width:100%"><tbody>
+  ${I.map((x,i)=>`<tr><td style="width:24px;color:#8792a2">${i+1}</td><td style="width:190px"><b>${esc(x.t)}</b></td><td style="white-space:normal">${esc(x.d)}${x.fix?` <button class="btn sm" onclick="bt='open';render()">기초잔액 탭</button>`:''}</td></tr>`).join('')}</tbody></table></div>` }
+function bsCopyQ(){ const E=bookEntries(...bookRange()); const I=bsIssues(bsData(E)); const t=`${+BOOK_Y()-1}년 말 재무상태표 확인 부탁드립니다\n\n`+I.map((x,i)=>`${i+1}. ${x.t}: ${x.d}`).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('질문 목록을 복사했습니다. 카톡이나 메일에 붙여 넣으세요'),()=>{ prompt('복사해서 쓰세요',t) }) }
+function bookGL(E){ const names=[...new Set(E.flatMap(e=>e.rows.map(r=>r.acct)))].sort((a,b)=>CAT_ORDER.indexOf(catOf(a))-CAT_ORDER.indexOf(catOf(b))||COA.findIndex(x=>x[0]===a)-COA.findIndex(x=>x[0]===b));
+  if(!names.includes(bAcct)) bAcct=names[0]||''; const ds=isDrSide(bAcct); const q=bq.trim(); let bal=0;
+  const rows=E.flatMap(e=>e.rows.filter(r=>r.acct===bAcct).map(r=>({e,r}))); const shown=[];
+  rows.forEach(({e,r})=>{ bal+=ds?r.dr-r.cr:r.cr-r.dr; if(!q||[r.party,r.text,e.memo].some(x=>String(x||'').includes(q))) shown.push({e,r,bal}) });
+  return `<div class="filters" style="margin-bottom:10px"><select onchange="bAcct=this.value;render()" style="font-weight:700">${names.map(a=>`<option value="${esc(a)}" ${a===bAcct?'selected':''}>${esc(kName(a))} (${catOf(a)})</option>`).join('')}</select>
+   <input placeholder="거래처, 적요 검색" value="${esc(bq)}" onchange="bq=this.value;render()"> <span class="muted">${shown.length}줄</span></div>
+  <div class="tbl-wrap"><table class="dense"><thead><tr><th>일자</th><th>구분</th><th>적요</th><th>거래처</th><th class="n">차변</th><th class="n">대변</th><th class="n">잔액</th></tr></thead><tbody>
+  ${shown.slice(-2000).map(({e,r,bal})=>`<tr ${e.src==='bank'?`class="click" onclick="txModal('${esc(e.id)}')"`:e.src==='jv'?`class="click" onclick="jvModal('${esc(e.id)}')"`:''}><td>${e.date}</td><td><span class="tag t-mute">${BOOK_SRC[e.src]}</span></td><td>${esc(r.text||e.memo)}</td><td>${esc(r.party||'')}</td><td class="n">${r.dr?won(r.dr):''}</td><td class="n">${r.cr?won(r.cr):''}</td><td class="n">${won(bal)}</td></tr>`).join('')||'<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">없음</td></tr>'}
+  </tbody><tfoot><tr><td colspan="4">합계</td><td class="n">${won(rows.reduce((s,x)=>s+x.r.dr,0))}</td><td class="n">${won(rows.reduce((s,x)=>s+x.r.cr,0))}</td><td class="n">${won(bal)}</td></tr></tfoot></table></div>${shown.length>2000?'<p class="muted">마지막 2,000줄만 보입니다. 엑셀에는 전부 들어갑니다.</p>':''}` }
+function partyBal(E, acct){ const m=new Map(); E.forEach(e=>e.rows.forEach(r=>{ if(r.acct!==acct) return; const k=r.party||'(거래처 없음)'; const o=m.get(k)||{p:k,open:0,dr:0,cr:0,n:0}; if(e.src==='open'||e.kind==='기초잔액'){ o.open+=isDrSide(acct)?r.dr-r.cr:r.cr-r.dr } else { o.dr+=r.dr; o.cr+=r.cr; o.n++ } m.set(k,o) }));
+  return [...m.values()].map(o=>({...o, bal:o.open+(isDrSide(acct)?o.dr-o.cr:o.cr-o.dr)})) }
+function bookParty(E){ const acctsP=['외상매출금','외상매입금','받을어음','미지급금','선급금','대여금','단기차입금','미지급비용','예수금'].filter(a=>E.some(e=>e.rows.some(r=>r.acct===a)));
+  if(!acctsP.includes(bAcct)) bAcct=acctsP[0]||'외상매출금';
+  if(bParty){ const ds=isDrSide(bAcct); let bal=0; const rows=E.flatMap(e=>e.rows.filter(r=>r.acct===bAcct&&(r.party||'(거래처 없음)')===bParty).map(r=>({e,r})));
+    return `<div class="filters" style="margin-bottom:10px"><button class="btn sm" onclick="bParty='';render()">← 거래처 목록</button> <b>${esc(kName(bAcct))} / ${esc(bParty)}</b></div><div class="tbl-wrap"><table class="dense"><thead><tr><th>일자</th><th>구분</th><th>적요</th><th class="n">차변</th><th class="n">대변</th><th class="n">잔액</th></tr></thead><tbody>
+    ${rows.map(({e,r})=>{ bal+=ds?r.dr-r.cr:r.cr-r.dr; return `<tr ${e.src==='bank'?`class="click" onclick="txModal('${esc(e.id)}')"`:e.src==='jv'?`class="click" onclick="jvModal('${esc(e.id)}')"`:''}><td>${e.date}</td><td><span class="tag t-mute">${BOOK_SRC[e.src]}</span></td><td>${esc(r.text||e.memo)}</td><td class="n">${r.dr?won(r.dr):''}</td><td class="n">${r.cr?won(r.cr):''}</td><td class="n">${won(bal)}</td></tr>` }).join('')}</tbody></table></div>` }
+  const P=partyBal(E,bAcct).filter(o=>(!bnz||o.bal||o.dr||o.cr)&&(!bq.trim()||o.p.includes(bq.trim()))).sort((a,b)=>Math.abs(b.bal)-Math.abs(a.bal));
+  const K=(klab.ledgers||{})[bAcct]; const kOf=p=>K&&K.rows.find(r=>r[1]===p);
+  return `<div class="filters" style="margin-bottom:10px"><div class="chips">${acctsP.map(a=>`<button class="${bAcct===a?'on':''}" onclick="bAcct='${a}';bParty='';render()">${esc(kName(a))}</button>`).join('')}</div>
+   <input placeholder="거래처 검색" value="${esc(bq)}" onchange="bq=this.value;render()"> <label style="font-size:13px"><input type="checkbox" ${bnz?'checked':''} onchange="bnz=this.checked;render()"> 거래 있는 곳만</label></div>
+  <div class="tbl-wrap"><table class="dense"><thead><tr><th>거래처</th><th class="n">기초</th><th class="n">차변</th><th class="n">대변</th><th class="n">잔액</th>${K?`<th class="n" title="세무사 장부 거래처원장 (${esc(K.period)})">세무사 장부 잔액</th>`:''}</tr></thead><tbody>
+  ${P.map(o=>{ const k=kOf(o.p); return `<tr class="click" onclick="bParty=${esc(JSON.stringify(o.p))};render()"><td><b>${esc(o.p)}</b></td><td class="n">${o.open?won(o.open):''}</td><td class="n">${o.dr?won(o.dr):''}</td><td class="n">${o.cr?won(o.cr):''}</td><td class="n"><b style="color:${o.bal<0?'var(--bad)':'inherit'}">${won(o.bal)}</b></td>${K?`<td class="n">${k?won(k[5]):''}</td>`:''}</tr>` }).join('')||'<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">없음</td></tr>'}
+  </tbody><tfoot><tr><td>합계 ${P.length}곳</td><td class="n">${won(sum(P,'open'))}</td><td class="n">${won(sum(P,'dr'))}</td><td class="n">${won(sum(P,'cr'))}</td><td class="n">${won(sum(P,'bal'))}</td>${K?'<td></td>':''}</tr></tfoot></table></div>` }
+// 기초잔액: 대체전표(kind 기초잔액, 기준일 1월 1일)로 저장. 은행 계좌는 계좌 관리의 기초잔액을 씀
+// 세무사 재무상태표(PDF) 글자를 붙여 넣으면 계정별 당기 금액을 읽음. 첫 번째 숫자 = 당기, 전기는 2개면 둘째, 4개(감가상각)면 셋째
+const BS_SKIP = /^(과목|금액|재무상태표|회사명|제$|제\d|\(단위|\(당기순이익\)|당기:|전기:)/;
+function parseBS(text){ const rows=[], tot={}; let cat='', sec='', lastAsset='', year='';
+  String(text||'').split(/\r?\n/).forEach(raw=>{ const line=raw.replace(/\u2212/g,'-').trim(); if(!line) return;
+    const ym=line.match(/(\d{4})년\s*12월\s*31일/); if(ym&&!year) year=ym[1];
+    const tk=line.split(/\s+/); const isN=t=>/^\(?-?[\d,]+\)?$/.test(t)&&/\d/.test(t); const k=tk.findIndex(isN);
+    const name=(k<0?tk:tk.slice(0,k)).join(''); const nums=k<0?[]:tk.slice(k).filter(isN).map(t=>{ const neg=/^\(|^-/.test(t); return (neg?-1:1)*+t.replace(/[^\d]/g,'') });
+    const nm=name.replace(/[\s.\u00b7]/g,''); if(!nm||BS_SKIP.test(nm)) return;
+    if(/^(자산|부채|자본)$/.test(nm)){ cat=nm; sec=''; return }
+    if(/^[ⅠⅡⅢⅣⅤⅥ①②③④⑤⑥]/.test(nm)){ sec=nm.replace(/^[ⅠⅡⅢⅣⅤⅥ①②③④⑤⑥]/,''); return }
+    if(/총계$/.test(nm)){ tot[nm]=nums[0]||0; return }
+    if(k<0||!nums.length||!/[가-힣]/.test(nm)) return;
+    let acct; if(/^(미처분|이월)이익잉여금$/.test(nm)) acct='이익잉여금'; else if(isContra(nm)) acct=nm+'('+(lastAsset||'?')+')'; else acct=KN_DOT[nm]||kBase(nm);
+    if(cat==='자산'&&!isContra(nm)) lastAsset=acct;
+    rows.push({name:nm, acct, cat:COA_CAT[acct.replace(/\(.*$/,'')]||cat||'기타', sec, cur:nums[0], prev:nums.length===4?nums[2]:nums.length===2?nums[1]:0}) });
+  const nat=r=>r.cat==='자산'&&isContra(r.acct)?-r.cur:r.cur; const sa=rows.filter(r=>r.cat==='자산').reduce((t,r)=>t+nat(r),0), sl=rows.filter(r=>r.cat!=='자산').reduce((t,r)=>t+r.cur,0);
+  return {rows, year, tot, sa, sl} }
+let bsPrev = null;
+const KN_DOT = Object.fromEntries(Object.entries(KNAME).map(([a,k])=>[k.replace(/[.\s]/g,''),a]));
+function bsRead(){ const el=document.getElementById('bsTxt'); bsPrev=parseBS(el?el.value:''); if(!bsPrev.rows.length) toast('읽은 계정이 없습니다. 재무상태표 PDF 글자를 전체 선택해서 붙여 넣어 주세요'); render() }
+function bsSave(){ if(!canAcct()||!bsPrev) return; const y=BOOK_Y(); const id='open_'+y+'_bs'; if(isLocked(y+'-01')){ toast(y+'-01 마감이 잠겨 있습니다'); return }
+  if(bsPrev.year&&+bsPrev.year!==+y-1&&!confirm(`붙여 넣은 재무상태표는 ${bsPrev.year}년 말 기준입니다. ${y}년 기초잔액으로 넣을까요?`)) return;
+  const old=jvs.find(j=>j.id===id); if(old&&!confirm('이미 넣은 재무상태표 기초잔액이 있습니다. 새로 붙여 넣은 값으로 바꿀까요?')) return;
+  const lines=bsPrev.rows.filter(r=>r.cur).map(r=>{ const crSide=r.cat!=='자산'||isContra(r.acct); const v=r.cur; return {acct:r.acct, vendor:'', text:(+y-1)+'년 말 재무상태표', dr:(crSide?v<0:v>0)?Math.abs(v):0, cr:(crSide?v>0:v<0)?Math.abs(v):0, prev:r.prev||0, cat:r.cat, sec:r.sec, bsName:r.name} });
+  const dr=sum(lines,'dr'), cr=sum(lines,'cr'); if(dr!==cr) lines.push({acct:'기초차액', vendor:'', text:'재무상태표 차변, 대변 차이 (붙여 넣기 확인)', dr:dr<cr?cr-dr:0, cr:dr>cr?dr-cr:0});
+  const rec={id, date:y+'-01-01', kind:'기초잔액', memo:(+y-1)+'년 말 재무상태표 (세무사)', lines, total:Math.max(dr,cr), src:'open', by:user(), at:nowStr()};
+  if(old) Object.assign(old,rec); else jvs.push(rec); jvs.sort((a,b)=>a.date<b.date?-1:1); saveJv(); bsPrev=null; toast(`재무상태표 ${lines.length}개 계정을 기초잔액으로 넣었습니다`); bt='bs'; render() }
+function bsPaste(){ const y=BOOK_Y(); const BJ=bsJv(y); const P=bsPrev;
+  const prevT=P?`<div class="tbl-wrap mt"><table class="dense"><thead><tr><th>세무사 과목</th><th>앱 계정</th><th>구분</th><th class="n">${P.year||'당기'}년 말</th><th class="n">그 전 해</th></tr></thead><tbody>
+    ${P.rows.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>${esc(r.acct)}${COA_CAT[r.acct.replace(/\(.*$/,'')]?'':' <span class="tag t-mute" title="계정 목록에 없어 새로 만듦">새 계정</span>'}</td><td>${esc(r.cat)}${r.sec?' / '+esc(r.sec):''}</td><td class="n"><input type="number" value="${r.cur}" style="width:140px;text-align:right" onchange="bsPrev.rows[${i}].cur=+this.value||0;bsRecalc()"></td><td class="n muted">${r.prev?won(r.prev):''}</td></tr>`).join('')}</tbody></table></div>
+    ${bsTotNote(P)}
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" onclick="bsSave()">이 금액으로 ${y}년 기초잔액 넣기</button><button class="btn" onclick="bsPrev=null;render()">취소</button></div>`:'';
+  return `<div class="card"><h3>${+y-1}년 말 재무상태표로 기초잔액 넣기 ${BJ?`<span class="tag t-ok">들어감 (${BJ.lines.length}개 계정, ${esc(BJ.at||'')})</span>`:''}</h3>
+   <p class="muted" style="margin-top:0">세무사에게 받은 재무상태표 PDF를 열고 전체 선택(Ctrl+A), 복사(Ctrl+C)한 뒤 아래 칸에 붙여 넣고 [읽기]를 누르세요. 계정과 금액을 확인한 뒤 넣으면 됩니다. 은행 계좌는 계좌 관리의 실제 잔액을 쓰고, 세무사 보통예금과의 차이는 따로 보여 줍니다.</p>
+   ${P?'':`<textarea id="bsTxt" rows="5" style="width:100%;font-size:12.5px" placeholder="재무상태표 글자를 여기에 붙여 넣기"></textarea><div style="margin-top:8px"><button class="btn pri" onclick="bsRead()">읽기</button></div>`}${prevT}</div>` }
+function bsRecalc(){ const r=bsPrev.rows; const nat=x=>x.cat==='자산'&&isContra(x.acct)?-x.cur:x.cur; bsPrev.sa=r.filter(x=>x.cat==='자산').reduce((t,x)=>t+nat(x),0); bsPrev.sl=r.filter(x=>x.cat!=='자산').reduce((t,x)=>t+x.cur,0); render() }
+function bsTotNote(P){ const ta=P.tot['자산총계'], tl=P.tot['부채와자본총계']; const okA=ta===undefined||ta===P.sa, okL=tl===undefined||tl===P.sl, okB=P.sa===P.sl;
+  return `<div class="note mt" style="${okA&&okL&&okB?'':'background:#fff6e5;border-color:#f0c36d'}">읽은 자산 합계 ${won(P.sa)}원${ta!==undefined?` (재무상태표 자산총계 ${won(ta)}원 ${okA?'일치':'다름'})`:''}, 부채와 자본 합계 ${won(P.sl)}원${tl!==undefined?` (총계 ${won(tl)}원 ${okL?'일치':'다름'})`:''}. ${okA&&okL&&okB?'모두 맞습니다.':'맞지 않는 줄이 있으면 금액 칸을 고쳐 주세요.'}</div>` }
+function bookOpen(){ const y=BOOK_Y(); const O=jvs.filter(j=>j.kind==='기초잔액'&&j.date.startsWith(y)); const lines=O.flatMap(j=>j.lines);
+  const by=new Map(); lines.forEach(l=>{ const o=by.get(l.acct)||{a:l.acct,dr:0,cr:0,n:0}; o.dr+=+l.dr||0; o.cr+=+l.cr||0; o.n++; by.set(l.acct,o) });
+  const bankOpen=accts.reduce((s,a)=>s+(+a.opening||0),0); const K=klab.ledgers||{};
+  return bsPaste()+`<div class="card mt"><h3>거래처별 전기이월, 직접 넣기</h3><p class="muted" style="margin-top:0">은행 계좌는 '계좌 관리'의 기초잔액(합계 ${won(bankOpen)}원)이 들어갑니다. 외상매출금, 외상매입금은 세무사 거래처원장 전기이월을 가져오면 거래처별로 나뉩니다 (재무상태표 합계와 다른 금액은 '거래처 없음'에 남음).</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${['외상매출금','외상매입금'].map(a=>K[a]?`<button class="btn" onclick="openFromKlab('${a}')">${a} 거래처별 전기이월 가져오기 (세무사 원장 ${K[a].rows.filter(r=>r[2]).length}곳)</button>`:`<span class="muted" style="font-size:12.5px">${a} 거래처원장을 전표 / 집계의 [거래처 원장] 탭에 올리면 전기이월을 가져올 수 있습니다.</span>`).join(' ')}
+   <button class="btn pri" onclick="jvModal(null,'기초잔액')">+ 기초잔액 직접 넣기</button></div></div>
+  <div class="tbl-wrap mt"><table class="dense"><thead><tr><th>계정과목</th><th class="n">줄 수</th><th class="n">차변</th><th class="n">대변</th><th></th></tr></thead><tbody>
+  ${[...by.values()].map(o=>`<tr><td>${esc(kName(o.a))}</td><td class="n">${o.n}</td><td class="n">${o.dr?won(o.dr):''}</td><td class="n">${o.cr?won(o.cr):''}</td><td></td></tr>`).join('')||'<tr><td colspan="5" class="muted" style="text-align:center;padding:20px">아직 없음</td></tr>'}
+  </tbody></table></div>
+  ${O.length?`<div class="card mt"><h3>기초잔액 전표 <small>${O.length}장</small></h3>${O.map(j=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee"><span>${esc(j.memo||'')} (${j.lines.length}줄, ${won(jvTotal(j))}원)</span><button class="btn sm" onclick="jvModal('${esc(j.id)}')">열기</button></div>`).join('')}</div>`:''}` }
+function openFromKlab(acct){ if(!canAcct()) return; const K=(klab.ledgers||{})[acct]; if(!K) return; const y=BOOK_Y(); const id='open_'+y+'_'+acct;
+  if(isLocked(y+'-01')){ toast(y+'-01 마감이 잠겨 있습니다'); return } const old=jvs.find(j=>j.id===id); if(old&&!confirm('이미 가져온 기초잔액이 있습니다. 세무사 원장 값으로 다시 쓸까요?')) return;
+  const ds=isDrSide(acct); const rows=K.rows.filter(r=>r[2]); const lines=rows.map(r=>({acct, vendor:r[1], text:'전기이월', dr:(ds?r[2]>0:r[2]<0)?Math.abs(r[2]):0, cr:(ds?r[2]<0:r[2]>0)?Math.abs(r[2]):0}));
+  const dr=sum(lines,'dr'), cr=sum(lines,'cr'); if(dr!==cr) lines.push({acct:'기초차액', vendor:'', text:'거래처 전기이월 맞은편 (재무상태표 받으면 정리)', dr:dr<cr?cr-dr:0, cr:dr>cr?dr-cr:0});
+  const rec={id, date:y+'-01-01', kind:'기초잔액', memo:acct+' 거래처별 전기이월 (세무사 원장)', lines, total:Math.max(dr,cr), src:'open', by:user(), at:nowStr()};
+  if(old) Object.assign(old,rec); else jvs.push(rec); jvs.sort((a,b)=>a.date<b.date?-1:1); if(JSON.stringify(rec).length>45000){ toast('줄이 너무 많아 저장하지 못했습니다'); jvs=jvs.filter(j=>j!==rec); return }
+  saveJv(); toast(`${acct} 전기이월 ${rows.length}곳을 넣었습니다`); render() }
+function exportBooks(){ if(typeof XLSX==='undefined'){ toast('엑셀 모듈을 불러오지 못했습니다'); return } const [from,to]=bookRange(); const E=bookEntries(from,to); const T=trialBal(E); const p=plData(E);
+  const wb=XLSX.utils.book_new(); const add=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n);
+  { const C=cashFlow(from.slice(0,4),to); const ms=C.ms; const v=(r,m)=>r.v[m]||0; const nt=r=>r.g!=='계좌끼리 옮김';
+    add('자금흐름',[['구분','계정',...ms.map(m=>+m.slice(5)+'월'),'합계'],...['in','out'].flatMap(d=>C.rows.filter(r=>r.dir===d&&nt(r)).sort((a,b)=>a.g.localeCompare(b.g,'ko')).map(r=>[(d==='in'?'들어온 돈: ':'나간 돈: ')+r.g,kName(r.a),...ms.map(m=>v(r,m)),ms.reduce((s,m)=>s+v(r,m),0)]))]) }
+  add('합계잔액시산표',[['기간',from+' ~ '+to],[],['구분','계정과목','차변 합계','대변 합계','잔액'],...T.map(o=>[o.cat,kName(o.a),o.dr,o.cr,o.bal])]);
+  add('손익계산서',[['기간',from+' ~ '+to],[],['구분','계정과목','금액'],...p.R.map(o=>['수익',kName(o.a),o.bal]),...p.X.map(o=>['비용',kName(o.a),o.bal]),['','당기 순이익 (세전)',p.net]]);
+  { const D=bsData(E); add('재무상태표',[['기준일',to],[],['구분','계정과목','기초 ('+(+from.slice(0,4)-1)+'년 말)','올해 변동','지금'],...D.rows.slice().sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat)||a.pl[0]-b.pl[0]||a.pl[1]-b.pl[1]).map(r=>[r.cat,kName(r.a),r.open,r.cur-r.open,r.cur]),...D.X.map(r=>['계정 확인 필요',r.a,0,r.cur,r.cur]),['자본','당기 순이익',0,p.net,p.net],[],['자산 총계','',D.A.open,D.A.cur-D.A.open,D.A.cur],['부채 총계','',D.L.open,D.L.cur-D.L.open,D.L.cur],['자본 총계','',D.Q.open,D.Q.cur-D.Q.open,D.Q.cur]]) }
+  const seq={}; add('전표',[['일자','전표번호','구분','종류','계정과목','거래처','적요','차변','대변'],...E.flatMap(e=>{ const n=(seq[e.date]=(seq[e.date]||0)+1); return e.rows.map(r=>[e.date,String(n).padStart(5,'0'),BOOK_SRC[e.src],e.kind,kName(r.acct),r.party,r.text||e.memo,r.dr||'',r.cr||'']) })]);
+  ['외상매출금','외상매입금','받을어음','미지급금'].forEach(a=>{ const P=partyBal(E,a).filter(o=>o.bal||o.dr||o.cr); if(P.length) add('거래처원장_'+a,[['거래처','기초','차변','대변','잔액'],...P.sort((x,y)=>x.p.localeCompare(y.p,'ko')).map(o=>[o.p,o.open,o.dr,o.cr,o.bal])]) });
+  XLSX.writeFile(wb,`장부_${from.slice(0,4)}년.xlsx`) }
 
 // ---------- 계좌 관리 ----------
 pages.accts = () => { const last=acctMonths().slice(-1)[0]||am; const B=balances(last);
   return header('계좌 관리', '경리일보 시제에 들어가는 계좌 목록. 계좌번호 끝자리로 은행 파일을 알아보고, 기초잔액(2026년 1월 1일 직전 잔액)부터 시제를 이어서 계산합니다.',
     `<button class="btn pri" onclick="acctModal()">+ 계좌 추가</button>`)+
   `<div class="tbl-wrap"><table><thead><tr><th>순서</th><th>계좌 이름 (경리일보 표기)</th><th>은행</th><th>계좌번호 끝자리</th><th>은행 파일</th><th class="n">기초잔액</th><th class="n">${+last.slice(5)}월 말 시제</th><th>메모</th><th></th></tr></thead><tbody>
-  ${B.map(x=>`<tr><td>${x.a.order||''}</td><td><b>${esc(x.a.name)}</b></td><td>${esc(x.a.bank)}</td><td>${esc(x.a.no||'-')}</td><td>${x.a.file?'<span class="tag t-ok">업로드</span>':'<span class="tag t-mute">직접 입력</span>'}</td><td class="n">${won(x.a.opening)}</td><td class="n"><b>${won(x.close)}</b></td><td style="white-space:normal;max-width:240px">${esc(x.a.memo||'')}</td><td style="white-space:nowrap"><button class="btn sm" onclick="acctModal('${x.a.id}')">수정</button> <button class="btn sm" onclick="reqAddFrom('acct','${x.a.id}')">받을 자료에 추가</button></td></tr>`).join('')}
+  ${B.map(x=>`<tr><td>${x.a.order||''}</td><td><b>${esc(x.a.name)}</b>${x.a.loan?' <span class="tag t-warn" title="대출 계좌: 자금 흐름 시재에서 빼고 장부에서는 단기차입금으로 봄">대출</span>':''}</td><td>${esc(x.a.bank)}</td><td>${esc(x.a.no||'-')}</td><td>${x.a.file?'<span class="tag t-ok">업로드</span>':'<span class="tag t-mute">직접 입력</span>'}</td><td class="n">${won(x.a.opening)}</td><td class="n"><b>${won(x.close)}</b></td><td style="white-space:normal;max-width:240px">${esc(x.a.memo||'')}</td><td style="white-space:nowrap"><button class="btn sm" onclick="acctModal('${x.a.id}')">수정</button> <button class="btn sm" onclick="reqAddFrom('acct','${x.a.id}')">받을 자료에 추가</button></td></tr>`).join('')}
   </tbody></table></div>
   ${!acctWait&&!bankTx.length&&(SA.bank.length||SA.nBank)&&canAcct()?`<div class="card mt"><h3>2026년 초기 회계 자료</h3><p class="muted">2026년 1~12월 은행 거래 ${SA.bank.length||SA.nBank}건과 분류 규칙 ${SA.rules.length||SA.nRules}개를 불러올 수 있습니다.</p><button class="btn pri" onclick="loadAcctSeed()">불러오기</button></div>`:''}`;
 };
@@ -2132,10 +2780,11 @@ function acctModal(id){ const a=id?accts.find(x=>x.id===id):{name:'',bank:'',no:
   openModal(`<h2>${id?'계좌 수정':'계좌 추가'}</h2><div class="grid c2">${f('','계좌 이름 (경리일보 표기)',`<input id="af_name" value="${esc(a.name)}" ${id?'disabled':''}>`)}${f('','은행',`<input id="af_bank" value="${esc(a.bank)}">`)}
    ${f('','계좌번호 끝자리 (숫자, 은행 파일 자동 인식용)',`<input id="af_no" value="${esc(a.no)}">`)}${f('','기초잔액',`<input id="af_opening" type="number" value="${esc(a.opening)}">`)}
    ${f('','은행 파일',`<select id="af_file"><option value="1" ${a.file?'selected':''}>업로드함</option><option value="0" ${a.file?'':'selected'}>파일 없음 (직접 입력)</option></select>`)}${f('','순서',`<input id="af_order" type="number" value="${esc(a.order)}">`)}</div>
+   ${f('','구분',`<select id="af_loan"><option value="0" ${a.loan?'':'selected'}>예금 계좌 (시재에 들어감)</option><option value="1" ${a.loan?'selected':''}>대출 계좌 (기업자금 등, 마이너스 잔액 = 빌린 돈)</option></select>`)}
    ${f('','메모',`<input id="af_memo" value="${esc(a.memo||'')}">`)}
   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="saveAcct('${id||''}')">저장</button></div>`) }
 function saveAcct(id){ if(!canAcct()){ toast('회계, 관리자만 바꿀 수 있습니다'); return } const g=k=>($('#af_'+k).value||'').trim();
-  const d={bank:g('bank'), no:g('no').replace(/\D/g,''), opening:Math.round(+g('opening')||0), file:g('file')==='1', order:+g('order')||0, memo:g('memo')};
+  const d={bank:g('bank'), no:g('no').replace(/\D/g,''), opening:Math.round(+g('opening')||0), file:g('file')==='1', order:+g('order')||0, memo:g('memo'), loan:g('loan')==='1'};
   if(id) Object.assign(accts.find(x=>x.id===id),d); else { const name=g('name'); if(!name||accts.some(x=>x.name===name)){ toast('계좌 이름을 확인해 주세요 (겹치면 안 됨)'); return } accts.push({id:'a'+Date.now(), name, ...d}) }
   saveAccts(); closeModal(); render() }
 async function loadAcctSeed(){ if(!canAcct()) return; if(!confirm(`은행 거래 ${SA.bank.length||SA.nBank}건, 규칙 ${SA.rules.length||SA.nRules}개를 불러올까요?`)) return;
@@ -2196,7 +2845,9 @@ pages.guide = () => {
   <div class="card mt" id="g-daily"><h3>5. 회계: 경리일보와 전표</h3>
    ${step(1,'경리일보 확인','엑셀과 같은 배치로 시제와 입금, 출금 내역이 나옵니다. 전월시제는 지난달 값을 자동으로 이어받습니다. 당월시제가 은행 잔액과 다르면 빨간 표시가 뜹니다. [엑셀 저장]은 기존 경리일보 양식으로 내려받습니다.',open('daily','경리일보'))}
    ${step(2,'전표와 집계','경리일보 한 줄이 일반전표 한 건이 됩니다. 계정별, 거래처별, 월별 합계를 보고 엑셀로 저장해 세무사나 전표 프로그램에 넘깁니다.',open('journal','전표 / 집계'))}
-   ${step(3,'계좌 관리','계좌 이름, 계좌번호 끝자리, 기초잔액을 관리합니다. 새 계좌를 만들면 여기에 먼저 추가해야 은행 파일을 알아봅니다.',open('accts','계좌 관리'))}
+   ${step(3,'세무사 장부와 맞춰 보기','세무사 사무실에서 케이랩 <b>대체전표 출력본</b>(순백지 엑셀)을 받으면 전표 / 집계의 [세무사 장부 대조] 탭에 올립니다. 은행 거래와 한 건씩 짝지어 계정이 다른 곳, 세무사 장부에만 있는 곳, 금액이 조금 다른 곳(입력 오타)을 보여 줍니다. [세무사대로]를 누르면 앱 분류를 세무사 장부대로 고칩니다. <b>거래처 원장</b>(외상매출금, 외상매입금) 엑셀은 [거래처 원장] 탭에 올리면 거래처별 잔액이 저장됩니다.',`<button class="btn sm" onclick="jt='klab';go('journal')">세무사 장부 대조 열기</button>`)}
+   ${step(4,'매출전표와 케이랩 양식 인쇄','[매출전표] 탭은 운행일보 매출로 거래처마다 외상매출금 / 부가세예수금, 운송료수입 전표를 만듭니다. 일반전표와 매출전표 모두 [케이랩 양식 인쇄]로 세무사 출력본과 같은 모양(A4 한 장에 2장)으로 인쇄합니다.')}
+   ${step(5,'계좌 관리','계좌 이름, 계좌번호 끝자리, 기초잔액을 관리합니다. 새 계좌를 만들면 여기에 먼저 추가해야 은행 파일을 알아봅니다.',open('accts','계좌 관리'))}
   </div>
 
   <div class="card mt" id="g-close"><h3>6. 월 마감</h3>
@@ -2788,7 +3439,7 @@ if(SRV){
   srvSnap=srvTake();
   if(!SRV.empty && !SRV.me.must_change){ if(!acctWait) classifyFresh(); reqSeedIfNeeded() }
   if(acctWait) setTimeout(acctLoad, 50);
-  window.__dk={get:n=>({baseTrips,addedTrips,rates,vehicles,clientsDb,auRows,usRows,srvBusy,srvVer,srvPending,bankTx,arules,accts,seedAcct:!!SEED.acct,reqs,reqIgnore,reqsSeeded,slips,slipAlias})[n]};
+  window.__dk={get:n=>({baseTrips,addedTrips,rates,vehicles,clientsDb,auRows,usRows,srvBusy,srvVer,srvPending,bankTx,arules,accts,seedAcct:!!SEED.acct,reqs,reqIgnore,reqsSeeded,slips,slipAlias,klab,kRes,jvs})[n]};
   if(SRV.empty){ if(SRV.me.role==='admin'){ if(!SRV.me.must_change) srvFlush(true).then(()=>toast('엑셀 자료를 서버에 처음 등록했습니다')) } else { openModal('<h2>서버가 비어 있습니다</h2><p>관리자가 먼저 로그인해서 초기 자료를 등록해야 합니다.</p>') } }
   setInterval(srvPoll, 15000);
   window.addEventListener('beforeunload',e=>{ if(srvPending||srvBusy){ e.preventDefault(); e.returnValue='' } });
