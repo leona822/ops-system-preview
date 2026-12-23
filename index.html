@@ -195,6 +195,7 @@ td.pv:hover{background:var(--brand-soft)}
 .cft tr.cfin>.tot{background:#d6e6f8} .cft tr.cfout>.tot{background:#f9e9d8;color:#8a5426} .cft tr.cfo>*{background:#fffdfa} .cft tr.cfg.cfo>*{background:#fefaf5} .cft tr.cfo>.tot{background:#fdf6ee;color:#7d5a3a} .cft tr.cfg.cfo>.tot{background:#fbf1e5} .cft tr.cfnet>.tot{background:#d3eedf}
 .cft .fut{background:#fbfbfc} .cft thead th.fut{color:#b6bfcc}
 .cft tbody tr:hover>*{background:#fff8e1} .cft tbody tr:hover>.tot{background:#ffefb8}
+.guide mark.gq{background:#ffe58a;color:inherit;border-radius:2px;padding:0 1px} @media print{.gsearch{display:none}}
 .bst tr.bsc>*{background:#f1f4f8;font-weight:700;border-top:1px solid #d5dbe3} .bst tr.bsm>*{background:#fafbfc} .bst tr.bss>td{color:#56637a;font-size:12.5px} .bst td.n{min-width:150px}
 .cfpick button{padding:4px 10px;font-size:12.5px} .cfpick button.muted{opacity:.5}
 .cft a.cfm{cursor:pointer;color:inherit;text-decoration:none} .cft a.cfm:hover{text-decoration:underline}
@@ -452,6 +453,12 @@ function sum(rows,k){ return rows.reduce((s,r)=>s+(r[k]||0),0) }
 function groupBy(rows,k){ const m=new Map(); rows.forEach(r=>{const key=typeof k==='function'?k(r):r[k]; if(!m.has(key))m.set(key,[]); m.get(key).push(r)}); return m }
 
 // ---------- 공통 UI ----------
+async function copyText(text, okMsg, title){ let ok=false;
+  try{ if(navigator.clipboard&&window.isSecureContext!==false){ await navigator.clipboard.writeText(text); ok=true } }catch(e){}
+  if(!ok){ try{ const ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove() }catch(e){} }
+  if(ok) toast(okMsg||'복사했습니다');
+  else openModal(`<h2>${esc(title||'복사할 내용')}</h2><p class="muted">자동 복사가 막혀 있어 아래 글을 직접 복사해 주세요 (Ctrl+A, Ctrl+C).</p><textarea style="width:100%;height:260px">${esc(text)}</textarea><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">닫기</button></div>`);
+  return ok }
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),2200) }
 function openModal(html){ $('#modal').innerHTML=html; $('#modalBg').classList.add('on'); try{ kpiKor($('#modal')) }catch(e){} applyResize() }
 function closeModal(){ $('#modalBg').classList.remove('on'); document.body.classList.remove('printing') }
@@ -1131,7 +1138,7 @@ function rangeUndo(){ if(!lastRange) return; const p=lastRange; lastRange=null;
   LS.set('tripOv',tripOv); LS.set('added',addedTrips); render(); toast(`${p.length}칸을 되돌렸습니다`) }
 function rangeCopy(){ const cells=rsCells(); const rows=[...new Set(cells.map(x=>x.r))].sort((a,b)=>a-b), cols=[...new Set(cells.map(x=>x.c))].sort((a,b)=>a-b);
   const tsv=rows.map(r=>cols.map(c=>{ const x=cells.find(y=>y.r===r&&y.c===c); if(!x) return ''; const t=tripById(x.id); const col=TCOLS[c]; const v=col.v({...t,...calc(t),flags:t?flags(t):[]}); return String(v??'') }).join('\t')).join('\n');
-  navigator.clipboard?.writeText(tsv).then(()=>toast(`${cells.length}칸 복사 (엑셀에 붙여넣기 가능)`),()=>toast('복사하지 못했습니다')) }
+  copyText(tsv, `${cells.length}칸 복사 (엑셀에 붙여넣기 가능)`, '선택한 칸') }
 function rangePaste(text){ const cells=rsCells().filter(x=>RFIELD[x.k]); if(!cells.length) return; const m=text.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(l=>l.split('\t'));
   const r0=Math.min(...cells.map(x=>x.r)), c0=Math.min(...cells.map(x=>x.c)); const edits=[];
   cells.forEach(x=>{ let v; if(m.length===1&&m[0].length===1) v=m[0][0]; else { const row=m[(x.r-r0)%m.length]; v=row[(x.c-c0)%row.length] } v=(v??'').trim();
@@ -1924,6 +1931,21 @@ function reclassify(){ const list=bankTx.filter(t=>t.src==='bank'&&t.status!=='d
 // 처음 열 때 분류 안 된 거래 (업로드 직후 등)
 function classifyFresh(){ const fresh=bankTx.filter(t=>t.src==='bank'&&(t.status===''||t.status===undefined)&&!isLocked(String(t.date).slice(0,7))); if(!fresh.length||!canAcct()) return 0; classify(fresh); saveBank(); return fresh.length }
 if(!SRV) classifyFresh();
+// 운행 나눠 받기 (G4): 앱은 최근 3달 운행으로 먼저 열고, 그 전 운행은 뒤에서 받아 합침. 받기 전에도 저장은 안전함
+// (받지 않은 운행은 화면에도, 서버와 비교하는 목록(srvSnap)에도 없어서 지워진 것으로 보지 않음)
+var tripsWait = !!(SRV && SRV.tripsFrom), tripsWaitErr = '';
+async function tripsLoad(tries){ if(!tripsWait) return; tries=tries||0; tripsBar();
+  try{ const j=await api('/api/trips?before='+encodeURIComponent(SRV.tripsFrom)); const have=new Set([...baseTrips,...addedTrips].map(t=>String(t.id)));
+    const old=(j.trips||[]).filter(t=>!have.has(String(t.id)));
+    old.forEach(t=>{ if(t.src!=='직접입력'){ if(tripOv[t.id]) Object.assign(t,tripOv[t.id]); if(carryOv[t.id]!==undefined) t.note=carryOv[t.id] } });
+    const ob=old.filter(t=>t.src!=='직접입력'), oa=old.filter(t=>t.src==='직접입력'); const key=t=>String(t.date||'')+'|'+t.id; const srt=(a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0;
+    baseTrips.unshift(...ob); baseTrips.sort(srt); addedTrips.unshift(...oa); addedTrips.sort(srt);
+    if(srvSnap&&srvSnap.trips) old.forEach(t=>srvSnap.trips.set(String(t.id),JSON.stringify(t)));
+    tripsWait=false; tripsBar(); render() }
+  catch(e){ tripsWaitErr=e.message||String(e); if(tries<2) setTimeout(()=>{ tripsWaitErr=''; tripsLoad(tries+1) }, 3000); tripsBar() } }
+function tripsBar(){ let b=document.getElementById('tripsBar'); if(!tripsWait){ if(b) b.remove(); return }
+  if(!b){ b=document.createElement('div'); b.id='tripsBar'; b.style.cssText='position:fixed;bottom:14px;right:16px;z-index:60;background:#fff;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);border-radius:9px;padding:7px 12px;font-size:12.5px;color:#56637a'; document.body.appendChild(b) }
+  b.innerHTML=tripsWaitErr?`이전 운행을 받지 못했습니다 <button class="btn sm" onclick="tripsWaitErr='';tripsLoad(2)">다시 받기</button>`:`${+SRV.tripsFrom.slice(5,7)}월 이전 운행 ${(SRV.tripsOld||0).toLocaleString()}건 불러오는 중...` }
 // 회계 자료 나중에 받기 (G4): 앱을 먼저 열고 은행 거래, 분류 규칙은 뒤에서 받음. 받기 전에는 회계 화면에 '불러오는 중'
 var acctWait = !!(SRV && SRV.acctLazy && canAcct()), acctWaitErr = '';   // var: 앞쪽 render에서 읽어도 오류 안 나게
 const ACCT_WAIT_PAGES = [...ACCT_PAGES, 'clients', 'cars', 'clientMgmt'];
@@ -1971,7 +1993,7 @@ function bankApply(){
 pages.bankUp = () => {
   const info=(bankPending||[]).map(p=>({p, i:pendingInfo(p)}));
   const st=accts.filter(a=>a.file).map(a=>{ const v=bankTx.filter(t=>t.account===a.name&&t.src==='bank'); const l=v.reduce((m,t)=>!m||t.dt>m.dt?t:m,null); return {a, n:v.length, last:l} });
-  return header('은행 업로드', '인터넷뱅킹에서 받은 거래내역 엑셀을 올리면 은행 양식을 알아서 읽고, 이미 올린 거래는 건너뛴 뒤 분류 규칙으로 계정과목을 채웁니다. <a href="#" onclick="go(\'guide\');setTimeout(()=>location.hash=\'g-bank\',50);return false">처음이면 사용 방법 보기</a>')+
+  return header('은행 업로드', '인터넷뱅킹에서 받은 거래내역 엑셀을 올리면 은행 양식을 알아서 읽고, 이미 올린 거래는 건너뛴 뒤 분류 규칙으로 계정과목을 채웁니다. <a href="#" onclick="guideGo(\'g-bank\');return false">처음이면 사용 방법 보기</a>')+
   `<div class="drop" id="bankDrop" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="event.preventDefault();this.classList.remove('on');bankFiles(event.dataTransfer.files)">
     <b>은행 거래내역 엑셀을 여기에 끌어다 놓거나</b><br><label class="btn pri mt" style="display:inline-block">파일 선택 (여러 개 가능)<input type="file" hidden multiple accept=".xlsx,.xls" onchange="bankFiles(this.files)"></label>
     <div class="muted" style="font-size:12.5px;margin-top:8px">지원: IBK기업은행 (.xlsx), 우리은행 (.xlsx), NH농협 (.xls), 새마을금고 (.xls). 계좌번호로 '계좌 관리'의 계좌를 찾습니다.</div></div>
@@ -2676,7 +2698,7 @@ function bsCheck(D){ const I=bsIssues(D); if(!I.length) return '<div class="card
   return `<div class="card mt"><h3 style="display:flex;align-items:center;gap:8px">세무사와 맞춰볼 것 <small>${I.length}건</small> <button class="btn sm" style="margin-left:auto" onclick="bsCopyQ()">질문 목록 복사</button></h3><table class="dense gtbl" style="table-layout:fixed;width:100%"><tbody>
   ${I.map((x,i)=>`<tr><td style="width:24px;color:#8792a2">${i+1}</td><td style="width:190px"><b>${esc(x.t)}</b></td><td style="white-space:normal">${esc(x.d)}${x.fix?` <button class="btn sm" onclick="bt='open';render()">기초잔액 탭</button>`:''}</td></tr>`).join('')}</tbody></table></div>` }
 function bsCopyQ(){ const E=bookEntries(...bookRange()); const I=bsIssues(bsData(E)); const t=`${+BOOK_Y()-1}년 말 재무상태표 확인 부탁드립니다\n\n`+I.map((x,i)=>`${i+1}. ${x.t}: ${x.d}`).join('\n');
-  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('질문 목록을 복사했습니다. 카톡이나 메일에 붙여 넣으세요'),()=>{ prompt('복사해서 쓰세요',t) }) }
+  copyText(t, '질문 목록을 복사했습니다. 카톡이나 메일에 붙여 넣으세요', '세무사 질문 목록') }
 function bookGL(E){ const names=[...new Set(E.flatMap(e=>e.rows.map(r=>r.acct)))].sort((a,b)=>CAT_ORDER.indexOf(catOf(a))-CAT_ORDER.indexOf(catOf(b))||COA.findIndex(x=>x[0]===a)-COA.findIndex(x=>x[0]===b));
   if(!names.includes(bAcct)) bAcct=names[0]||''; const ds=isDrSide(bAcct); const q=bq.trim(); let bal=0;
   const rows=E.flatMap(e=>e.rows.filter(r=>r.acct===bAcct).map(r=>({e,r}))); const shown=[];
@@ -2805,12 +2827,34 @@ function gisungCard(){ const mm=MONTH.slice(5), g=gisungOf(mm); const tot=g.redu
   <p class="muted" style="font-size:12px;margin:8px 0 0">차주에게 먼저 준 가불, 보험료, 부가세 대납입니다. ${+mm}월 기성을 지급할 때 위 금액을 빼고 보냅니다. 차주 정산서 자동 반영은 업체명과 차주 이름 맞춤을 확인한 뒤 붙입니다.</p></div>` }
 
 // ---------- 사용 방법 ----------
+// 사용 방법 검색: 단계(.gstep)와 자주 쓰는 기능 줄을 글자로 거르고 찾은 말을 칠함. 띄어쓰기는 무시
+let gq = '';
+const gNorm = t => String(t||'').toLowerCase().replace(/\s+/g,'');
+function guideSearch(v){ gq=v; guideApply() }
+function guideApply(){ const root=document.querySelector('#main .guide'); if(!root) return; const q=gNorm(gq);
+  root.querySelectorAll('mark.gq').forEach(m=>{ m.replaceWith(document.createTextNode(m.textContent)) }); root.normalize();
+  const items=[...root.querySelectorAll('.gstep, #g-tips tr')]; let n=0;
+  const head=new Set([...root.querySelectorAll('.card[id^="g-"]')].filter(c=>q&&gNorm(c.querySelector('h3').textContent).includes(q)));   // 장 제목에 있으면 그 장 전체
+  items.forEach(el=>{ const hit=!q||head.has(el.closest('.card'))||gNorm(el.textContent).includes(q); el.style.display=hit?'':'none'; if(hit&&q){ n++; gMark(el,gq.trim()) } });
+  root.querySelectorAll('.card[id^="g-"]').forEach(c=>{ const any=[...c.querySelectorAll('.gstep, tr')].some(x=>x.style.display!=='none'); c.style.display=!q||any?'':'none' });
+  const toc=root.querySelector('.gtoc'); if(toc) toc.style.display=q?'none':'';
+  const info=document.getElementById('gqInfo'); if(info) info.innerHTML=q?(n?`<b>${n}곳</b>에서 찾았습니다`:`'${esc(gq.trim())}'이(가) 들어간 안내가 없습니다. 다른 말로 찾아 보세요 (예: 은행, 마감, 복사, 운송장)`):'';
+  const x=document.getElementById('gqClear'); if(x) x.style.display=q?'':'none' }
+function gMark(el,q){ const words=q.split(/\s+/).filter(Boolean); if(!words.length) return;
+  const re=new RegExp('('+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');
+  const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:t=>t.parentElement.closest('button,mark')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}); const nodes=[]; while(walk.nextNode()) nodes.push(walk.currentNode);
+  nodes.forEach(t=>{ if(!re.test(t.textContent)) return; re.lastIndex=0; const f=document.createDocumentFragment(); let last=0; t.textContent.replace(re,(m,_,i)=>{ f.append(t.textContent.slice(last,i)); const k=document.createElement('mark'); k.className='gq'; k.textContent=m; f.append(k); last=i+m.length; return m });
+    f.append(t.textContent.slice(last)); t.replaceWith(f) }) }
+pages.guide_after = () => guideApply();
+// 사용 방법의 한 장으로 바로 가기 (다른 화면에서 와도, 같은 장을 다시 눌러도 그 위치로)
+function guideGo(id){ if(page!=='guide') go('guide'); setTimeout(()=>{ const el=document.getElementById(id); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}) }, 60) }
 pages.guide = () => {
   const step=(n,t,body,btn)=>`<div class="gstep"><div class="gnum">${n}</div><div><h4>${t}</h4><div>${body}</div>${btn?`<div style="margin-top:8px">${btn}</div>`:''}</div></div>`;
   const open=(p,l)=>`<button class="btn sm" onclick="go('${p}')">${l} 열기</button>`;
   return header('사용 방법', '처음 쓰는 분을 위한 순서별 안내입니다. 각 단계의 버튼을 누르면 그 화면으로 갑니다.', `<button class="btn" onclick="window.print()">인쇄</button>`)+
   `<div class="guide">
-  <div class="card"><h3>목차</h3><div class="chips"><a class="btn sm" href="#g-start">처음 시작</a> <a class="btn sm" href="#g-trip">물류: 매일 운행 입력</a> <a class="btn sm" href="#g-tmon">물류: 월말 정산</a> <a class="btn sm" href="#g-bank">회계: 은행 업로드와 분류</a> <a class="btn sm" href="#g-daily">회계: 경리일보와 전표</a> <a class="btn sm" href="#g-close">월 마감</a> <a class="btn sm" href="#g-slips">운송장 확인</a> <a class="btn sm" href="#g-reqs">받을 자료</a> <a class="btn sm" href="#g-tips">자주 쓰는 기능</a></div></div>
+  <div class="card gsearch" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><input id="gq" type="search" value="${esc(gq)}" placeholder="찾을 말을 넣으세요 (예: 은행 업로드, 마감, 재무상태표, 복사)" oninput="guideSearch(this.value)" onkeydown="if(event.key==='Escape'){this.value='';guideSearch('')}" style="flex:1;min-width:240px;font-size:14px;padding:9px 12px"><button id="gqClear" class="btn sm" style="display:none" onclick="const i=document.getElementById('gq');i.value='';guideSearch('');i.focus()">지우기</button><span id="gqInfo" class="muted" style="font-size:13px"></span></div>
+  <div class="card mt gtoc"><h3>목차</h3><div class="chips"><button class="btn sm" onclick="guideGo('g-start')">처음 시작</button> <button class="btn sm" onclick="guideGo('g-trip')">물류: 운행 입력</button> <button class="btn sm" onclick="guideGo('g-slips')">물류: 운송장 확인</button> <button class="btn sm" onclick="guideGo('g-tmon')">물류: 월말 정산</button> <button class="btn sm" onclick="guideGo('g-bank')">회계: 은행 업로드와 분류</button> <button class="btn sm" onclick="guideGo('g-daily')">회계: 경리일보와 전표</button> <button class="btn sm" onclick="guideGo('g-books')">회계: 장부와 재무상태표</button> <button class="btn sm" onclick="guideGo('g-close')">월 마감</button> <button class="btn sm" onclick="guideGo('g-reqs')">받을 자료</button> <button class="btn sm" onclick="guideGo('g-tips')">자주 쓰는 기능</button></div></div>
 
   <div class="card mt" id="g-start"><h3>1. 처음 시작</h3>
    ${step(1,'로그인','처음이면 로그인 화면의 [가입 신청]에서 아이디(한글도 됨), 이름, 비밀번호를 정해 신청하고, 관리자가 승인하면 그 비밀번호로 들어갑니다. 관리자가 계정을 직접 만들어 준 경우에는 임시 비밀번호로 들어가고, 처음 들어가면 비밀번호를 바꾸라는 창이 뜹니다. 비밀번호는 10자 이상, 영문과 숫자를 섞어 주세요.')}
@@ -2825,13 +2869,22 @@ pages.guide = () => {
    ${step(4,'찾기','머리글의 ▾를 누르면 엑셀처럼 값으로 거르고 정렬합니다. 일자별, 차량별 합계는 운행 조회에서 봅니다.',open('query','운행 조회'))}
   </div>
 
-  <div class="card mt" id="g-tmon"><h3>3. 물류: 월말 정산</h3>
+  <div class="card mt" id="g-slips"><h3>3. 물류: 운송장 확인 (배차)</h3>
+   ${step(1,'사진 올리기','기사님이 카톡으로 보낸 <b>운행일보</b> 사진을 PC에 저장한 뒤, 물류 메뉴 <b>운송장 확인</b> 화면에 한꺼번에 끌어다 놓습니다. 휴대폰에서는 [운송장 사진 올리기]로 앨범에서 고릅니다. 같은 사진을 두 번 올리면 알아서 건너뜁니다.',open('slips','운송장 확인'))}
+   ${step(2,'머리 확인','오른쪽 맨 위 <b>운행일보 머리</b>에서 일자, 차량번호, 성명을 사진과 대조하고 [확인]에 체크합니다. 손글씨 9를 P처럼 쓴 번호(예: 51P0)는 등록 차량(5190)으로 바꿔 읽고 아래에 알려 줍니다.')}
+   ${step(3,'줄마다 확인','사진의 운행 한 줄이 카드 하나입니다. 위와 같음 표시(〃, 빈칸)는 위 줄 값으로, 납품처 칸의 날짜(12/7)는 그 아래 줄까지 이어서 채워집니다. 줄임말(입장, 수재, 25mm)은 등록 이름으로 바꾸고, 납품처가 비어 있으면 노선으로 매출처를 추천합니다 (여러 곳이면 버튼으로 고름). 맞으면 줄마다 [확인]. 노란 줄은 잘 안 보인 줄, 빨간 줄은 막힌 줄(미등록 거래처, 마감 잠금)입니다. 줄 그은 줄은 [제외], 빠진 줄은 [+ 줄 추가]. 이름을 고치면 그 글자를 기억해서 다음부터 자동으로 맞춥니다.')}
+   ${step(4,'주유, 요소수','아래 <b>주유</b> 칸에 주유량(L)과 요소수(L)가 채워집니다. 사진과 맞는지 보고 고칩니다. 확인 완료한 사진의 주유 기록은 위쪽 [주유 기록]에서 날짜별, 월별 차량 합계로 보고 CSV로 내려받습니다.')}
+   ${step(5,'확인 완료','모두 확인하면 [확인 완료, 운행 N건 입력]을 누릅니다 (Ctrl+엔터). 한 장의 운행이 운행일보에 한꺼번에 들어가고 비고 칸에 <b>운송장 보기</b> 표시가 붙습니다. 잘못 넣었으면 [입력 취소] (그 장의 운행이 모두 빠짐), 쓸 수 없는 사진은 [버림] (이유 필수).')}
+   ${step(6,'나중에 사진 보기','운행일보, 운행 조회의 비고 칸에서 <b>운송장 보기</b>를 누르거나, 운행 [수정] 창 위쪽의 [운송장 사진 보기]를 누르면 원본 사진과 같은 장의 운행 목록이 열립니다 (누른 운행은 진하게 표시). 사진은 서버에 저장되어 다른 컴퓨터에서도 보입니다. 회계 역할은 보기만 됩니다.')}
+  </div>
+
+  <div class="card mt" id="g-tmon"><h3>4. 물류: 월말 정산</h3>
    ${step(1,'확인 필요 정리','단가표에 없는 노선, 단가 불일치, 적재 이상을 먼저 정리합니다.',open('check','확인 필요'))}
    ${step(2,'차량 정산','차량별 운반비, 관리비, 차주 지급액을 봅니다. 행을 누르면 차주 정산서가 열리고 인쇄할 수 있습니다. 경리일보에 \'MM월기성공제\'로 적은 가불, 대납은 아래 기성공제 표에 모입니다.',open('cars','차량 정산'))}
    ${step(3,'거래처 매출/미수','거래처별 매출과, 경리일보의 외상매출금 입금(운송료-MM)을 대조해 미수금을 봅니다.',open('clients','거래처 매출/미수'))}
   </div>
 
-  <div class="card mt" id="g-bank"><h3>4. 회계: 은행 업로드와 거래 분류</h3>
+  <div class="card mt" id="g-bank"><h3>5. 회계: 은행 업로드와 거래 분류</h3>
    ${step(1,'인터넷뱅킹에서 엑셀 받기','각 은행 인터넷뱅킹의 <b>거래내역조회</b>에서 기간(예: 지난번 이후 ~ 오늘)을 정하고 엑셀로 저장합니다. 기업은행은 .xlsx, 우리은행은 .xlsx, 농협과 새마을금고는 .xls 그대로 쓰면 됩니다. 기간이 겹쳐도 괜찮습니다 (이미 올린 거래는 자동으로 건너뜀).')}
    ${step(2,'은행 업로드','파일 여러 개를 한 번에 끌어다 놓습니다. 은행과 계좌를 알아서 찾고, 새 거래 수와 이미 있는 거래 수를 보여 줍니다. [반영]을 누르면 분류 규칙으로 계정과목이 자동으로 채워집니다.',open('bankUp','은행 업로드'))}
    ${step(3,'거래 분류','위쪽 숫자 칸에서 <b>확인 필요</b>를 누르면 사람이 볼 건만 남습니다. 계정과목을 고르고 업체명, 내역(예: 운송료-10, 유대-10, 가불-11, 급여-11)을 적습니다. 자동 분류 건은 훑어본 뒤 [자동 N건 모두 확정]을 누릅니다.',open('ledger','거래 분류'))}
@@ -2842,7 +2895,7 @@ pages.guide = () => {
    ${step(8,'파일이 없는 계좌, 어음','은행 파일을 받지 않는 계좌의 거래나 어음 수취는 [+ 직접 입력 줄]로 넣습니다.')}
   </div>
 
-  <div class="card mt" id="g-daily"><h3>5. 회계: 경리일보와 전표</h3>
+  <div class="card mt" id="g-daily"><h3>6. 회계: 경리일보와 전표</h3>
    ${step(1,'경리일보 확인','엑셀과 같은 배치로 시제와 입금, 출금 내역이 나옵니다. 전월시제는 지난달 값을 자동으로 이어받습니다. 당월시제가 은행 잔액과 다르면 빨간 표시가 뜹니다. [엑셀 저장]은 기존 경리일보 양식으로 내려받습니다.',open('daily','경리일보'))}
    ${step(2,'전표와 집계','경리일보 한 줄이 일반전표 한 건이 됩니다. 계정별, 거래처별, 월별 합계를 보고 엑셀로 저장해 세무사나 전표 프로그램에 넘깁니다.',open('journal','전표 / 집계'))}
    ${step(3,'세무사 장부와 맞춰 보기','세무사 사무실에서 케이랩 <b>대체전표 출력본</b>(순백지 엑셀)을 받으면 전표 / 집계의 [세무사 장부 대조] 탭에 올립니다. 은행 거래와 한 건씩 짝지어 계정이 다른 곳, 세무사 장부에만 있는 곳, 금액이 조금 다른 곳(입력 오타)을 보여 줍니다. [세무사대로]를 누르면 앱 분류를 세무사 장부대로 고칩니다. <b>거래처 원장</b>(외상매출금, 외상매입금) 엑셀은 [거래처 원장] 탭에 올리면 거래처별 잔액이 저장됩니다.',`<button class="btn sm" onclick="jt='klab';go('journal')">세무사 장부 대조 열기</button>`)}
@@ -2850,21 +2903,22 @@ pages.guide = () => {
    ${step(5,'계좌 관리','계좌 이름, 계좌번호 끝자리, 기초잔액을 관리합니다. 새 계좌를 만들면 여기에 먼저 추가해야 은행 파일을 알아봅니다.',open('accts','계좌 관리'))}
   </div>
 
-  <div class="card mt" id="g-close"><h3>6. 월 마감</h3>
+  <div class="card mt" id="g-books"><h3>7. 회계: 장부와 재무상태표 (케이랩 대신)</h3>
+   ${step(1,'자금 흐름 보기','장부의 첫 화면입니다. 달마다 들어온 돈, 나간 돈, 월말 시재를 그래프와 표로 봅니다. 묶음 줄(운송료 받음, 급여 등)을 누르면 계정별로 펼쳐지고, 계정 줄을 누르면 계정별원장으로 갑니다. 위쪽 달 버튼으로 보고 싶은 달만 골라 비교할 수 있습니다.',open('books','장부'))}
+   ${step(2,'대체전표','급여 대체, 감가상각처럼 은행에 찍히지 않는 전표를 넣습니다. 급여 양식을 고르면 줄이 미리 채워지고, [지난달 복사]로 지난달 전표를 가져와 금액만 고칩니다. 차변과 대변 합계가 같아야 저장됩니다.',open('jvp','대체전표'))}
+   ${step(3,'시산표, 손익, 재무상태표','합계잔액시산표, 손익계산서, 재무상태표 탭에서 올해 장부를 봅니다. 재무상태표는 세무사 재무상태표와 같은 순서로 \'작년 말 / 올해 변동 / 지금\' 세 칸이 나오고, 금액 줄을 누르면 계정별원장으로 갑니다.')}
+   ${step(4,'작년 말 재무상태표 넣기 (한 해에 한 번)','세무사에게 받은 재무상태표 PDF를 열어 전체 선택(Ctrl+A), 복사(Ctrl+C)한 뒤 [기초잔액] 탭의 칸에 붙여 넣고 [읽기]를 누릅니다. 계정과 금액, 총계가 맞는지 확인하고 [기초잔액 넣기]를 누릅니다. 거래처별 전기이월은 같은 탭에서 세무사 거래처원장으로 가져옵니다.')}
+   ${step(5,'세무사와 맞춰볼 것','재무상태표 탭 아래에 세무사 장부와 앱 자료가 다른 곳(보통예금 차이, 마이너스 잔액 등)이 모입니다. [질문 목록 복사]를 눌러 카톡이나 메일로 세무사에게 보냅니다.')}
+   ${step(6,'대출 계좌','기업자금 상품처럼 대출인 계좌는 계좌 관리에서 구분을 \'대출\'로 바꿉니다. 대출 계좌는 시재에서 빠지고 장부에서는 장기차입금으로 봅니다.',open('accts','계좌 관리'))}
+   ${step(7,'세무사에게 넘기기','장부 위쪽 [세무사 전달 엑셀]을 누르면 자금 흐름, 시산표, 손익, 재무상태표, 전표, 거래처원장이 한 파일로 저장됩니다.')}
+  </div>
+
+  <div class="card mt" id="g-close"><h3>8. 월 마감</h3>
    ${step(1,'마감 전 점검','월 마감 화면에서 운행 합계와 엑셀 대조, 이월분, 미분류 은행 거래, 시제 대조를 한 번에 봅니다.',open('close','월 마감'))}
    ${step(2,'잠그기','점검이 끝나면 관리자나 회계가 [마감 확정 (잠금)]을 누릅니다. 잠긴 달의 운행, 자재 매입, 은행 거래는 아무도 고칠 수 없습니다. 고쳐야 하면 사유를 적고 잠금을 풉니다. 모든 잠금과 해제는 변경 이력에 남습니다.')}
   </div>
 
-  <div class="card mt" id="g-slips"><h3>운송장 확인 (배차)</h3>
-   ${step(1,'사진 올리기','기사님이 카톡으로 보낸 <b>운행일보</b> 사진을 PC에 저장한 뒤, 물류 메뉴 <b>운송장 확인</b> 화면에 한꺼번에 끌어다 놓습니다. 휴대폰에서는 [운송장 사진 올리기]로 앨범에서 고릅니다. 같은 사진을 두 번 올리면 알아서 건너뜁니다.',open('slips','운송장 확인'))}
-   ${step(2,'머리 확인','오른쪽 맨 위 <b>운행일보 머리</b>에서 일자, 차량번호, 성명을 사진과 대조하고 [확인]에 체크합니다. 손글씨 9를 P처럼 쓴 번호(예: 51P0)는 등록 차량(5190)으로 바꿔 읽고 아래에 알려 줍니다.')}
-   ${step(3,'줄마다 확인','사진의 운행 한 줄이 카드 하나입니다. 위와 같음 표시(〃, 빈칸)는 위 줄 값으로, 납품처 칸의 날짜(12/7)는 그 아래 줄까지 이어서 채워집니다. 줄임말(입장, 수재, 25mm)은 등록 이름으로 바꾸고, 납품처가 비어 있으면 노선으로 매출처를 추천합니다 (여러 곳이면 버튼으로 고름). 맞으면 줄마다 [확인]. 노란 줄은 잘 안 보인 줄, 빨간 줄은 막힌 줄(미등록 거래처, 마감 잠금)입니다. 줄 그은 줄은 [제외], 빠진 줄은 [+ 줄 추가]. 이름을 고치면 그 글자를 기억해서 다음부터 자동으로 맞춥니다.')}
-   ${step(4,'주유, 요소수','아래 <b>주유</b> 칸에 주유량(L)과 요소수(L)가 채워집니다. 사진과 맞는지 보고 고칩니다. 확인 완료한 사진의 주유 기록은 위쪽 [주유 기록]에서 날짜별, 월별 차량 합계로 보고 CSV로 내려받습니다.')}
-   ${step(5,'확인 완료','모두 확인하면 [확인 완료, 운행 N건 입력]을 누릅니다 (Ctrl+엔터). 한 장의 운행이 운행일보에 한꺼번에 들어가고 비고 칸에 <b>운송장 보기</b> 표시가 붙습니다. 잘못 넣었으면 [입력 취소] (그 장의 운행이 모두 빠짐), 쓸 수 없는 사진은 [버림] (이유 필수).')}
-   ${step(6,'나중에 사진 보기','운행일보, 운행 조회의 비고 칸에서 <b>운송장 보기</b>를 누르거나, 운행 [수정] 창 위쪽의 [운송장 사진 보기]를 누르면 원본 사진과 같은 장의 운행 목록이 열립니다 (누른 운행은 진하게 표시). 사진은 서버에 저장되어 다른 컴퓨터에서도 보입니다. 회계 역할은 보기만 됩니다.')}
-  </div>
-
-  <div class="card mt" id="g-reqs"><h3>7. 받을 자료</h3>
+  <div class="card mt" id="g-reqs"><h3>9. 받을 자료</h3>
    ${step(1,'무엇이 빠졌는지 보기','왼쪽 메뉴 점검의 <b>받을 자료</b> 옆 숫자가 열린 항목 수입니다 (기한이 지난 것이 있으면 빨간색). 대시보드 위쪽에도 한 줄로 보입니다. 의뢰처에게 받을 자료, 정해야 할 기준, 원본 확인 요청이 들어 있습니다.',open('reqs','받을 자료'))}
    ${step(2,'의뢰처에 요청하기','[의뢰처에 보낼 요청 목록 복사]를 누르면 상태가 받을 것, 요청함인 항목이 짧은 글로 복사됩니다. 카톡에 붙여 넣고, 보낸 항목은 상태를 <b>요청함</b>으로 바꿉니다 (요청일이 오늘로 채워짐). 내부 메모는 복사되지 않습니다.')}
    ${step(3,'받으면','상태를 <b>받음</b>으로 바꾸고, 받으면 할 일 옆 버튼으로 해당 화면에 가서 반영합니다 (예: 은행 업로드, 분류 규칙 수정). 다 반영했으면 <b>반영 완료</b>. 필요 없어진 항목은 <b>필요 없음</b>으로 닫습니다.')}
@@ -2873,7 +2927,7 @@ pages.guide = () => {
    ${step(6,'마감과 알림','열린 항목이 있어도 마감은 잠글 수 있지만, 사유를 적어야 합니다. 기한 지난 항목이 있으면 그날 처음 로그인할 때 알림이 한 번 뜹니다.')}
   </div>
 
-  <div class="card mt" id="g-tips"><h3>8. 자주 쓰는 기능</h3>
+  <div class="card mt" id="g-tips"><h3>10. 자주 쓰는 기능</h3>
    <table class="dense"><tbody>
     <tr><td><b>Ctrl+Z / Ctrl+Shift+Z</b></td><td>되돌리기 / 다시 실행 (맥은 Cmd)</td></tr>
     <tr><td><b>머리글 ▾</b></td><td>엑셀처럼 값으로 거르기, 정렬. 모든 표에서 됩니다.</td></tr>
@@ -2997,10 +3051,7 @@ function reqRuleAuto(id){ const r=ruleById(id); if(!r||!canAcct()) return; if(!c
 function reqSetDays(){ const v=prompt('은행 파일이 며칠 넘게 안 올라오면 알릴까요?', String(reqDays)); if(v===null) return; const n=Math.round(+v); if(!(n>0)){ toast('1 이상 숫자를 넣어 주세요'); return } reqDays=n; LS.set('reqDays',n); render() }
 function reqCopyText(){ const v=reqVisible().filter(r=>r.status==='받을 것'||r.status==='요청함').sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
   const d=todayStr(); return `[덕포] 요청드릴 자료 (${+d.slice(5,7)}/${+d.slice(8)} 기준)\n`+v.map((r,i)=>`${i+1}. ${r.title}${r.due?` (기한 ${+r.due.slice(5,7)}/${+r.due.slice(8)})`:''}`).join('\n') }
-async function reqCopy(){ const t=reqCopyText(); let ok=false;
-  try{ await navigator.clipboard.writeText(t); ok=true }catch(e){ try{ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove() }catch(e2){} }
-  if(ok) toast('요청 목록을 복사했습니다. 카톡에 붙여 넣으세요');
-  else openModal(`<h2>요청 목록</h2><p class="muted">자동 복사가 막혀 있어 아래 글을 직접 복사해 주세요 (Ctrl+A, Ctrl+C).</p><textarea id="reqCopyTa" style="width:100%;height:260px">${esc(t)}</textarea><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">닫기</button></div>`) }
+async function reqCopy(){ return copyText(reqCopyText(), '요청 목록을 복사했습니다. 카톡에 붙여 넣으세요', '요청 목록') }
 function reqDashLine(){ const c=reqCounts(); if(!c.open) return '';
   return `<div class="note" style="margin-bottom:12px;display:flex;align-items:center;gap:10px;${c.late?'background:#fdecec;border-color:#f3b4b4':''}"><span>받을 자료 <b>${c.open}건</b>${c.late?` <b style="color:var(--bad)">(기한 지난 것 ${c.late}건)</b>`:''}</span><button class="btn sm" onclick="go('reqs')">받을 자료 보기</button></div>` }
 function reqNotifyOnce(){ if(!canAcct()) return; const c=reqCounts(); if(!c.late) return; const k='reqNote:'+(SRV?SRV.me.username:'local'), d=todayStr(); if(LS.get(k,'')===d) return; LS.set(k,d);
@@ -3323,7 +3374,7 @@ function slipFit(){ const im=$('#slipBig'), box=$('#slipView'); if(!im||!box||!i
   const z=slipZoom?fit*Math.pow(1.4,slipZoom):fit; im.style.width=(im.naturalWidth*z)+'px'; im.style.height=(im.naturalHeight*z)+'px';
   const pad=side?Math.abs(im.naturalWidth-im.naturalHeight)*z/2:0; im.style.margin=(pad+4)+'px auto'; im.style.transform='rotate('+slipRot+'deg)' }
 function slipZ(d){ slipZoom=Math.max(-2,Math.min(6,slipZoom+d)); slipFit() }
-function slipOpen(id){ const s=slipImg[id||slipCur]; if(!s) return; const w=window.open(''); if(w) w.document.write('<title>운송장</title><body style="margin:0;background:#222"><img src="'+s+'" style="max-width:none">') }
+function slipOpen(id){ const s=slipImg[id||slipCur]; if(!s) return; let w=null; try{ w=window.open('') }catch(e){} if(w&&w.document){ w.document.write('<title>운송장</title><body style="margin:0;background:#222"><img src="'+s+'" style="max-width:none">'); w.document.close() } else openModal(`<h2>운송장 원본</h2><div style="overflow:auto;max-height:75vh;background:#222"><img src="${s}" style="max-width:none"></div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">닫기</button></div>`) }
 function slipEditable(){ const s=slipCurS(); return s&&s.status==='check'&&slipCanEdit()?s:null }
 function slipPickCar(id){ const s=slipEditable(); if(!s) return; s.h.car=id; s.h.carText=''; s.hfix=''; s.hok=true; s.rows.forEach(r=>slipRowRate(s,r)); saveSlips(); slipRefresh(false,'h:driver') }
 function slipPickClient(i,c){ const s=slipEditable(); if(!s||!s.rows[i]) return; const r=s.rows[i]; r.client=c; r.clientAuto=false; delete r.fix.client; slipRowRate(s,r); saveSlips(); slipRefresh(false,'r:'+i+':cap') }
@@ -3439,6 +3490,7 @@ if(SRV){
   srvSnap=srvTake();
   if(!SRV.empty && !SRV.me.must_change){ if(!acctWait) classifyFresh(); reqSeedIfNeeded() }
   if(acctWait) setTimeout(acctLoad, 50);
+  if(tripsWait) setTimeout(tripsLoad, 30);
   window.__dk={get:n=>({baseTrips,addedTrips,rates,vehicles,clientsDb,auRows,usRows,srvBusy,srvVer,srvPending,bankTx,arules,accts,seedAcct:!!SEED.acct,reqs,reqIgnore,reqsSeeded,slips,slipAlias,klab,kRes,jvs})[n]};
   if(SRV.empty){ if(SRV.me.role==='admin'){ if(!SRV.me.must_change) srvFlush(true).then(()=>toast('엑셀 자료를 서버에 처음 등록했습니다')) } else { openModal('<h2>서버가 비어 있습니다</h2><p>관리자가 먼저 로그인해서 초기 자료를 등록해야 합니다.</p>') } }
   setInterval(srvPoll, 15000);
